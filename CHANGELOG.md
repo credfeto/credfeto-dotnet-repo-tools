@@ -12,6 +12,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Security
 ### Added
 ### Fixed
+- Package and tracking cache saves in BulkPackageUpdater now persist on cancellation instead of being skipped (#247)
 ### Changed
 - Dependencies - Updated Credfeto.Extensions.Linq to 1.0.176.2313
 - Dependencies - Updated Credfeto.Version.Information.Generator to 1.0.153.1931
