@@ -48,25 +48,25 @@ Releases that have at least been deployed to staging, BUT NOT necessarily releas
 
 ## [1.5.35] - 2026-11-27
 ### Fixed
-- Template update now removes the files listed in cleanup.files first for every repository, including those without a changelog, independent of later update steps, and logs each file it removes (#360)
+- Template update removes cleanup.files entries first for every repository and logs each one (#360)
 ### Changed
 - Dependencies - Updated Credfeto.Enumeration to 1.2.166.2629
 
 ## [1.5.34] - 2026-11-25
 ### Changed
-- The updaterepo command-line tool now uses a lightweight custom command-line runner instead of Cocona, and gains a --self-test command to verify the installed tool works. Trimming, Native AOT-style analysers and IsAotCompatible are enabled for the libraries, and each runtime identifier is packed as self-contained ReadyToRun (Native AOT and trimming are not yet possible, as IL2026 in FunFair.BuildCheck.Runner blocks them, so PublishAot stays disabled).
+- updaterepo uses a custom command-line runner instead of Cocona, adds --self-test, ships ReadyToRun
 - Dependencies - Updated Credfeto.Extensions.Linq to 1.0.172.2273
 - Dependencies - Updated Credfeto.Version.Information.Generator to 1.0.149.1891
 
 ## [1.5.33] - 2026-11-25
 ### Fixed
-- Bulk cleanup compares file content case-sensitively, and the formatter de-duplicates input paths case-sensitively on Linux, so case-only changes and files whose names differ only by case are no longer dropped
+- Bulk cleanup and formatter compare content/paths case-sensitively, so case-only changes are kept
 ### Changed
 - Dependencies - Updated Credfeto.Enumeration to 1.2.165.2617
 
 ## [1.5.32] - 2026-11-24
 ### Fixed
-- SDK and package updates no longer add or remove CHANGELOG.md entries for *-template repositories (issue #351)
+- SDK and package updates no longer edit CHANGELOG.md for *-template repositories (issue #351)
 - Template updater now updates src/global.json in repositories without a .NET solution (#395)
 
 ## [1.5.31] - 2026-11-23
@@ -106,55 +106,55 @@ Releases that have at least been deployed to staging, BUT NOT necessarily releas
 
 ## [1.5.25] - 2026-11-20
 ### Fixed
-- Dependency reducer: recompute allPackageIds after each removal so guard packages (Serilog, JWT) are released once their partners are removed
+- Dependency reducer: recompute allPackageIds after each removal so guard packages are released
 ### Changed
 - Dependencies - Updated FunFair.CodeAnalysis to 7.2.30.2708
 - Dependencies - Updated Credfeto.Extensions.Linq to 1.0.168.2245
-- cscleanup is now published as self-contained ReadyToRun tool packages for linux-x64 and linux-arm64 only, instead of native AOT, because third-party trimming and AOT warnings block native AOT publishing; Windows and macOS runtime identifiers are no longer published
-- cscleanup now runs with InvariantGlobalization enabled, and its package includes a readme and project URL metadata
+- cscleanup is published as self-contained ReadyToRun for linux-x64/linux-arm64 only, not native AOT
+- cscleanup runs with InvariantGlobalization, and its package includes readme and project URL metadata
 - Dependencies - Updated Credfeto.Version.Information.Generator to 1.0.145.1863
-- Formatter and cleanup directory scans now skip .git, bin and obj folders during enumeration and treat bin as generated output, so build-output copies are no longer processed
+- Formatter and cleanup scans skip .git, bin and obj folders, so build-output copies aren't processed
 - Dependencies - Updated Credfeto.ChangeLog to 1.10.217.2983
 
 ## [1.5.24] - 2026-11-18
 ### Changed
 - Dependencies - Updated Credfeto.Enumeration to 1.2.161.2590
 - Dependencies - Updated Serilog.Extensions.Logging to 11.0.0
-- Moved HTTP client resilience from deprecated Microsoft.Extensions.Http.Polly to Microsoft.Extensions.Http.Resilience (timeout and 3 constant-delay retries) in Git, Packages, Release and TemplateUpdate
-- Internal library projects are no longer packable; only the updaterepo and cscleanup tool packages are published
-- (build) Removed the transitive Microsoft.Gen.Logging analyzer to avoid clashing with the built-in logging source generator
+- Moved from deprecated Microsoft.Extensions.Http.Polly to Microsoft.Extensions.Http.Resilience
+- Internal library projects are no longer packable; only updaterepo and cscleanup are published
+- (build) Removed the transitive Microsoft.Gen.Logging analyzer clashing with the logging generator
 
 ## [1.5.23] - 2026-11-18
 ### Added
 - Added a --self-test switch to cscleanup that proves the tool can start without doing any work
 ### Fixed
-- check-dependencies now commits each successful dependency removal instead of leaving it uncommitted in the working tree (#322)
+- check-dependencies now commits each successful dependency removal (#322)
 - DependencyReducer source scans now ignore obj/ and bin/ folders (#252)
 ### Changed
 - Dependencies - Updated FunFair.CodeAnalysis to 7.2.29.2704
 - Dependencies - Updated Credfeto.Version.Information.Generator to 1.0.144.1853
 - Dependencies - Updated Credfeto.Extensions.Linq to 1.0.167.2236
-- BulkCodeCleanUp design comment now describes actual behaviour (no per-solution branches or JetBrains cleanup steps) (#321)
+- BulkCodeCleanUp design comment now describes actual behaviour (#321)
 - Dependencies - Updated FunFair.BuildCheck to 474.2.22.2985
 
 ## [1.5.22] - 2026-11-16
 ### Fixed
 - Mirror folders are now copied correctly when the work folder is passed as a relative path (#235)
-- Refresh the remote's HEAD (git remote set-head --auto, after fetch) before resolving the default branch so renamed default branches are detected (#222)
-- cscleanup (Repo.Formatter) now runs NormaliseReferenceMetadata on .csproj files, matching code-cleanup (#324)
+- Refresh the remote's HEAD before resolving the default branch to detect renamed defaults (#222)
+- cscleanup (Repo.Formatter) runs NormaliseReferenceMetadata on .csproj, matching code-cleanup (#324)
 ### Changed
 - Dependencies - Updated Credfeto.Extensions.Linq to 1.0.166.2220
 - Dependencies - Updated Credfeto.Version.Information.Generator to 1.0.143.1843
 - Dependencies - Updated Meziantou.Analyzer to 3.0.341
-- Dependabot YAML writing is consolidated in DependabotConfigWriter (renamed from DependabotGroupWriter), and DependaBotConfigBuilder now only detects ecosystems (#331)
+- Dependabot YAML writing consolidated in DependabotConfigWriter (was DependabotGroupWriter) (#331)
 - Dependencies - Updated Credfeto.Enumeration to 1.2.160.2579
 - Removed the unused global.json rollForward setting from DotNetVersionSettings (#323)
 ### Removed
-- The unused global.json rollForward setting is no longer read, as it had no effect on SDK selection (#323)
+- The unused global.json rollForward setting is no longer read (#323)
 
 ## [1.5.21] - 2026-11-15
 ### Fixed
-- Package updates now pick the highest version using SemVer-aware comparison, so a stable release is no longer replaced by a prerelease of the same version
+- Package updates use SemVer-aware comparison, so a stable release isn't replaced by its prerelease
 ### Changed
 - Dependencies - Updated CSharpier to 1.4.0
 - Dependencies - Updated SonarAnalyzer.CSharp to 10.36.0.15337
@@ -172,13 +172,13 @@ Releases that have at least been deployed to staging, BUT NOT necessarily releas
 
 ## [1.5.20] - 2026-11-13
 ### Fixed
-- TrackingItemsConverter now throws JsonException for non-string tokens and case-insensitive duplicate keys in tracking.json so TrackingCache recovers from corrupt tracking.json instead of crashing (#218)
-- dotnet build, test and publish now pass their arguments individually, so project and solution paths containing spaces are no longer split into separate arguments (#254)
-- BulkDependencyReducer, BulkCodeCleanUp and BulkTemplateUpdater now write the tracking content hash instead of raw HeadRev to the shared tracking cache (#299)
-- cscleanup and code-cleanup now keep each file's existing line endings (CRLF or LF) when formatting C#, project and SQL files, rather than letting the formatter's output decide them, so a working copy no longer drifts from what is committed (#374)
+- TrackingItemsConverter rejects bad tracking.json so TrackingCache recovers, not crashes (#218)
+- dotnet build, test and publish pass arguments individually, so paths with spaces aren't split (#254)
+- Bulk tools now write the tracking content hash instead of raw HeadRev to the tracking cache (#299)
+- cscleanup and code-cleanup keep each file's existing line endings (CRLF or LF) on format (#374)
 ### Changed
 - Dependencies - Updated Credfeto.Extensions.Linq to 1.0.164.2139
-- Dependency reducer: reuse one repo-level XML cache for the whole run, evicting each project's entry once it is rewritten, instead of building a new cache for every project (#253)
+- Dependency reducer reuses one repo-level XML cache per run instead of one per project (#253)
 - code-cleanup: removed unused required --packages option
 - Dependencies - Updated Meziantou.Analyzer to 3.0.320
 - Dependencies - Updated Credfeto.ChangeLog to 1.10.211.2823
@@ -190,10 +190,10 @@ Releases that have at least been deployed to staging, BUT NOT necessarily releas
 
 ## [1.5.19] - 2026-10-31
 ### Fixed
-- Formatter glob patterns without a directory prefix (e.g. "Foo*.cs") are matched against the current directory correctly instead of being mis-sliced by its length, which previously caused no-match or wrong-file results
-- Generated dependabot npm section now emits a valid directory value (e.g. "/") for a root-level package.json instead of an empty string, and normalizes directory separators to forward slashes, so GitHub no longer rejects the generated dependabot.yml
-- Tracking hash generator no longer includes generated obj/bin/.git files, so no-change detection works reliably
-- GitRepositoryFactory now deletes and re-clones when the working directory exists but is not a valid git repository (Repository.Discover returned null) instead of throwing ArgumentNullException, so a broken working directory no longer blocks the repository permanently; if the re-clone does not produce a repository, a descriptive GitException is thrown (#219)
+- Formatter glob patterns without a directory prefix (e.g. "Foo*.cs") now match the current directory
+- Generated dependabot npm section emits a valid directory (e.g. "/") for a root package.json
+- Tracking hash generator excludes generated obj/bin/.git files, so no-change detection is reliable
+- GitRepositoryFactory re-clones when the working directory isn't a valid git repository (#219)
 ### Changed
 - Dependencies - Updated Nullable.Extended.Analyzer to 1.19.0
 - Dependencies - Updated FunFair.Test to 6.4.7.2960
@@ -204,10 +204,10 @@ Releases that have at least been deployed to staging, BUT NOT necessarily releas
 
 ## [1.5.18] - 2026-10-29
 ### Added
-- Generated Dependabot config now groups vitest and @vitest/* version and security updates into a single PR for each npm/yarn directory
+- Generated Dependabot config groups vitest and @vitest/* updates into one PR per npm/yarn directory
 ### Changed
-- Replaced em dash characters with plain punctuation across this repository's own documentation, code comments, tests, and label definitions, so generated text no longer contains them
-- The never-close label description now uses a semicolon instead of an em dash; managed repositories pick up the new description on their next update-template run
+- Replaced em dash characters with plain punctuation across this repo's docs, code, tests and labels
+- The never-close label description now uses a semicolon instead of an em dash
 - Resynced the label descriptions in docs/github-labels.md to match the generated labels
 - Dependencies - Updated Nullable.Extended.Analyzer to 1.17.1
 - Dependencies - Updated FunFair.BuildCheck to 474.2.21.2862
@@ -216,11 +216,11 @@ Releases that have at least been deployed to staging, BUT NOT necessarily releas
 
 ## [1.5.17] - 2026-10-22
 ### Fixed
-- Formatter glob patterns without a directory prefix (e.g. "Foo*.cs") are matched against the current directory correctly instead of being mis-sliced by its length, which previously caused no-match or wrong-file results
-- Generated dependabot npm section now emits a valid directory value (e.g. "/") for a root-level package.json instead of an empty string, and normalizes directory separators to forward slashes, so GitHub no longer rejects the generated dependabot.yml
-- Credfeto.DotNet.Repo.Tools.Cmd and Credfeto.DotNet.Repo.Formatter no longer hang on exit on Linux: configuration reload-on-change is disabled so no file watcher is created over the working directory
+- Formatter glob patterns without a directory prefix (e.g. "Foo*.cs") now match the current directory
+- Generated dependabot npm section emits a valid directory (e.g. "/") for a root package.json
+- Credfeto.DotNet.Repo.Tools.Cmd and Credfeto.DotNet.Repo.Formatter no longer hang on exit on Linux
 ### Changed
-- Rewrote README.md into the required section order, fixed the packages.json/release.json TODO placeholders and the stale Code Cleanup status, documented reduce-dependencies, check-dependencies, and --template-config, and split reference material into a new docs/ folder
+- Rewrote README.md, documented missing commands and options, and moved reference material into docs/
 - Dependencies - Updated SonarAnalyzer.CSharp to 10.35.0.4138
 - Dependencies - Updated Roslynator.Analyzers to 5.0.1
 - Dependencies - Updated xunit.analyzers to 2.2.0
@@ -235,16 +235,16 @@ Releases that have at least been deployed to staging, BUT NOT necessarily releas
 
 ## [1.5.16] - 2026-09-26
 ### Fixed
-- Formatter cleanup no longer aborts the whole batch when one file fails to process (e.g. a duplicate MSBuild property); other files still get processed and the run reports an error. A missing explicit input path is now detected upfront and reported before any file is touched
-- Cleanup: redundant SuppressMessage attribute removal now correctly detects attributes wrapped across multiple lines by CSharpier formatting, instead of silently skipping almost all of them
-- XML doc comments are now actually removed by cscleanup and the bulk clean-up, instead of being passed through unchanged
+- Formatter cleanup no longer aborts the batch when one file fails; missing inputs reported upfront
+- Cleanup: redundant SuppressMessage removal now detects attributes wrapped across multiple lines
+- XML doc comments are now actually removed by cscleanup and the bulk clean-up
 ### Changed
 - Dependencies - Updated Microsoft.Sbom.Targets to 4.1.13
 - Dependencies - Updated Meziantou.Analyzer to 3.0.284
 
 ## [1.5.15] - 2026-09-20
 ### Fixed
-- Framework SDK selection no longer prefers the repository's prerelease SDK over the template's when the repository is on a release-candidate build but the template isn't, and release-candidate builds now compare correctly (e.g. rc.10 is treated as newer than rc.9)
+- SDK selection no longer wrongly prefers a repo's prerelease SDK; rc builds now compare correctly
 ### Changed
 - Dependencies - Updated Microsoft.Sbom.Targets to 4.1.12
 - Dependencies - Updated Meziantou.Analyzer to 3.0.264
@@ -256,10 +256,10 @@ Releases that have at least been deployed to staging, BUT NOT necessarily releas
 
 ## [1.5.13] - 2026-09-17
 ### Fixed
-- Ctrl+C now cleanly cancels a bulk update-packages/formatter run instead of continuing regardless or being torn down non-gracefully mid-operation
-- A single repository's failure during update-template/update-packages/code-cleanup/reduce-dependencies/check-dependencies no longer aborts the whole batch run or leaves the process hung; failures are logged and the run continues to the next repository
-- Git operations that emit large amounts of diagnostic output (fetch/prune with many ref changes, verbose clone or push) no longer hang the tool
-- Git operations no longer break when a file path, branch name, or commit message contains spaces or embedded quotes
+- Ctrl+C now cleanly cancels a bulk update-packages/formatter run
+- One repository's failure no longer aborts or hangs a batch run; it's logged and the run continues
+- Git operations that emit large amounts of diagnostic output no longer hang the tool
+- Git operations no longer break when a path, branch name, or commit message has spaces or quotes
 
 ## [1.5.12] - 2026-09-16
 ### Changed
@@ -268,7 +268,7 @@ Releases that have at least been deployed to staging, BUT NOT necessarily releas
 
 ## [1.5.11] - 2026-09-14
 ### Fixed
-- Release generation - Pass the changelog language to ExtractReleaseNotesFromFileAsync, required after the Credfeto.ChangeLog 1.10.205.2578 update added a mandatory language parameter
+- Release generation - Pass the changelog language to ExtractReleaseNotesFromFileAsync
 ### Changed
 - Dependencies - Updated Credfeto.Enumeration to 1.2.154.2267
 - Dependencies - Updated Nullable.Extended.Analyzer to 1.16.6891
@@ -287,25 +287,25 @@ Releases that have at least been deployed to staging, BUT NOT necessarily releas
 
 ## [1.5.10] - 2026-09-09
 ### Added
-- Repo cleanup now normalises PackageReference, ProjectReference, FrameworkReference and DotNetCliToolReference metadata (e.g. Version, PrivateAssets) expressed as a child element into the equivalent attribute form
+- Repo cleanup normalises child-element reference metadata (e.g. Version) into attribute form
 ### Fixed
-- MSBuild --nowarn quoting on Linux corrupted the first and last suppressed warning code (e.g. NU1802, NU1904 were never actually suppressed), because DotNetBuild applied shell-style quoting even though the process is launched without a shell
-- Git push, commit, branch switch/create and hard-reset commands now throw on a non-zero git exit code instead of logging and continuing as if they had succeeded, preventing bulk dependency/package update runs from silently recording a failed push as complete or hard-resetting the wrong branch
-- Skip normalising PackageReference/ProjectReference child-element metadata (e.g. Version) to attributes when duplicate same-named child elements are present, avoiding data loss from silently dropping one of the duplicates
+- MSBuild --nowarn quoting on Linux corrupted the first and last suppressed warning code
+- Git push, commit, branch and hard-reset commands now throw on a non-zero exit code
+- Skip normalising reference child-element metadata to attributes when duplicate child elements exist
 ### Changed
 - SDK - Updated DotNet SDK to 10.0.401
 
 ## [1.5.9] - 2026-09-05
 ### Fixed
 - ReSharper comment-to-attribute conversion corrupting source when comment is inside a method body
-- Added missing IncludeAssets to package references and switched test projects from xunit.v3.mtp-v2 to xunit.v3.aot.mtp-v2, fixing the build-pre-release check that was red on main (FunFair.BuildCheck 474.2.11.2561)
-- Dependency reducer no longer skips full re-analysis on clean/skipped repos, and no longer marks a repo fully processed if the run aborts partway through
-- IDE0022/IDE1006 analyzer errors (expression-bodied method requiring a block body; private const not following ALL_UPPER naming) that were breaking build-pre-release CI on main
-- Consumer code migrated to Credfeto.ChangeLog 1.10.200.2469's DI-based service APIs (IChangeLogDetector, IChangeLogUpdater, IChangeLogReader, IChangeLogLanguageFactory), replacing the removed static helper classes; the detector's process-current-directory assumption is scoped per repository since this tool processes many repositories within one process run
-- MA0002 analyzer errors (assertion calls missing an explicit StringComparer.Ordinal comparer) introduced by the Meziantou.Analyzer 3.0.177 bump, breaking build-pre-release CI
-- Package/release tracking tools no longer compare a Base64 content hash against a git commit SHA when deciding whether a repository's last known build is still good, and the hash is now generated once per repository run instead of once per package, so bulk package updates and release generation stop rebuilding (or re-scanning) every package/repo on every run
-- Release generation no longer hangs when the incremented release branch already exists - ReleaseGeneration.GetNextVersion now advances from the current candidate on each retry instead of recomputing from the original version, and the next-release log line reports the version actually being tried
-- Publish framework selection now compares target framework versions numerically instead of ordinally, so net10.0 is correctly preferred over net9.0 when a publishable executable multi-targets both
+- Added missing IncludeAssets and switched tests to xunit.v3.aot.mtp-v2, fixing build-pre-release
+- Dependency reducer no longer skips re-analysis on clean/skipped repos or marks aborted runs complete
+- IDE0022/IDE1006 analyzer errors that were breaking build-pre-release CI on main
+- Consumer code migrated to Credfeto.ChangeLog 1.10.200.2469's DI-based service APIs
+- MA0002 analyzer errors from the Meziantou.Analyzer 3.0.177 bump, breaking build-pre-release CI
+- Tracking no longer compares a content hash with a commit SHA, so bulk runs stop rebuilding all
+- Release generation no longer hangs when the incremented release branch already exists
+- Publish framework selection compares versions numerically, so net10.0 is preferred over net9.0
 ### Changed
 - Dependencies - Updated Credfeto.Enumeration to 1.2.152.2216
 - Dependencies - Updated Credfeto.Version.Information.Generator to 1.0.136.1515
@@ -333,11 +333,11 @@ Releases that have at least been deployed to staging, BUT NOT necessarily releas
 - Unit tests for 100% code coverage of Credfeto.DotNet.Repo.Tools.Extensions
 - Unit tests for 100% code coverage of Credfeto.DotNet.Repo.Tools.Models
 ### Fixed
-- CLI tools (Credfeto.DotNet.Repo.Tools.Cmd, Credfeto.DotNet.Repo.Formatter) now return the correct process exit code on command errors instead of always exiting 0
-- dependabot.yml is now created on the first run for a newly onboarded repository, instead of being silently skipped when it does not yet exist
-- Standardise UTF-8 encoding (no BOM) across cleanup pipeline writes so reverted files stay byte-identical
-- GitRepository.Active now caches the opened LibGit2Sharp repository instance instead of opening (and leaking) a new one on every access
-- PropertyGroup reordering/merging no longer moves a property above another same-file property it references, and no longer merges PropertyGroups separated by a conditional group or Import, preventing MSBuild property evaluation order corruption.
+- CLI tools now return the correct process exit code on command errors instead of always exiting 0
+- dependabot.yml is now created on the first run for a newly onboarded repository
+- Standardise UTF-8 encoding (no BOM) across cleanup writes so reverted files stay byte-identical
+- GitRepository.Active caches the opened LibGit2Sharp repository instead of leaking one per access
+- PropertyGroup reordering/merging no longer breaks MSBuild property evaluation order
 ### Changed
 - SDK - Updated DotNet SDK to 10.0.400
 
@@ -345,29 +345,29 @@ Releases that have at least been deployed to staging, BUT NOT necessarily releas
 ### Added
 - Unit tests for 100% code coverage of Credfeto.DotNet.Repo.Formatter
 ### Fixed
-- Fixed HasNonStandardGithubActions comparing a repo's workflows directory against itself instead of the template's, so extra workflows now correctly enable the github-actions Dependabot section
-- Ensured csproj files written by CleanUp, Formatter, and Dependency reduction always end with a single trailing newline, using a shared serializer
+- Fixed HasNonStandardGithubActions comparing a repo's workflows directory against itself
+- Ensured csproj files written by CleanUp, Formatter and Dependency reduction end with one newline
 ### Changed
 - SDK - Updated DotNet SDK to 10.0.302
 - Dropped support for net9.0; all projects now target net10.0 only
-- Updated NuGet package dependencies (analyzers, test tooling, CSharpier) and fixed resulting build breakages
+- Updated NuGet package dependencies and fixed resulting build breakages
 
 ## [1.5.6] - 2026-07-11
 ### Fixed
-- Removed the stray blank line generated after `updates:` before the first dependabot ecosystem entry, which failed yamllint
+- Removed the stray blank line after `updates:` in generated dependabot.yml, which failed yamllint
 
 ## [1.5.5] - 2026-07-10
 ### Fixed
-- Generate .github/dependabot.yml with a trailing newline so it no longer gets rewritten by pre-commit's end-of-file-fixer on every commit
+- Generate .github/dependabot.yml with a trailing newline so end-of-file-fixer no longer rewrites it
 
 ## [1.5.4] - 2026-07-10
 ### Added
 - Unit tests for 100% code coverage of Credfeto.DotNet.Repo.Tools.Dependencies
 ### Fixed
 - Also check for .razor files when determining if project needs Microsoft.NET.Sdk.Razor SDK
-- Removed InternalsVisibleTo usage (banned by new FFS0051 analyzer rule) by making test-exercised internal types public and retiring redundant tests of source-generated JSON serializer contexts
-- Made GitCommandLine and GitRepository public in Credfeto.DotNet.Repo.Tools.Git to remove InternalsVisibleTo usage
-- Generate .github/dependabot.yml with yamllint-conforming YAML (document-start marker and indented block sequences) so the file no longer fights the linter on every commit
+- Removed InternalsVisibleTo usage (banned by FFS0051) by making test-exercised internal types public
+- Made GitCommandLine and GitRepository public in Credfeto.DotNet.Repo.Tools.Git
+- Generate .github/dependabot.yml with yamllint-conforming YAML
 ### Changed
 - Updated FunFair.CodeAnalysis to 7.2.6.2145 across all projects
 
@@ -387,11 +387,11 @@ Releases that have at least been deployed to staging, BUT NOT necessarily releas
 - Unit tests for Credfeto.DotNet.Repo.Tools.CleanUp assembly to achieve 100% code coverage
 ### Fixed
 - Fix LabelsBuilder generating yamllint-invalid labeler.yml and labels.yml
-- Skip GitRepositoryFactoryTests.CanCloneHttpsAsync in environments without direct GitHub network access
+- Skip GitRepositoryFactoryTests.CanCloneHttpsAsync in environments without GitHub network access
 ### Changed
 - SDK - Updated DotNet SDK to 10.0.301
-- Add YAML comments to labeler.yml and labels.yml outputs explaining the file purpose and that the file is generated
-- Move labeler.yml and labels.yml YAML document header and trailing newline handling into the builder so ToString() produces the correct output directly
+- Add YAML comments to labeler.yml and labels.yml explaining their purpose and that they're generated
+- Move labeler.yml and labels.yml document header and trailing newline handling into the builder
 
 ## [1.5.1] - 2026-06-04
 ### Added
@@ -401,21 +401,21 @@ Releases that have at least been deployed to staging, BUT NOT necessarily releas
 - Unit tests for Credfeto.DotNet.Repo.Tracking with 100% code coverage
 - Unit tests for 100% code coverage of Credfeto.DotNet.Repo.Tools.Release
 ### Fixed
-- Fixed spurious GitRepositoryLockedException caused by git background maintenance creating commit-graph lock files in .git/objects/
-- Removed erroneous dollar sign from path glob pattern in LabelsBuilder so project paths are generated correctly
+- Fixed spurious GitRepositoryLockedException caused by git background maintenance lock files
+- Removed erroneous dollar sign from path glob pattern in LabelsBuilder
 ### Changed
-- Converted standalone benchmarks to benchmark test project using FunFair.Test.Common LoggingTestBase pattern
+- Converted standalone benchmarks to a test project using FunFair.Test.Common LoggingTestBase
 
 ## [1.5.0] - 2026-05-11
 ### Added
-- Add Bug, Enhancement, Performance, and Security labels to LabelBuilder with appropriate colours and descriptions; fix Changelog Not Required label description; refactor label builder tests to use builder pattern; document labels in README
+- Add Bug, Enhancement, Performance and Security labels to LabelBuilder; fix a label description
 - Added cscleanup standalone tool for formatting C# source and project files without git operations
 ### Fixed
-- Detect when a file is listed in `cleanup.files` but still exists in the template; this would cause repeated add/remove cycles on every run, so report an error and abort immediately
+- Detect a `cleanup.files` entry that still exists in the template, report an error and abort
 
 ## [1.4.10] - 2026-04-24
 ### Added
-- AI-Work, Urgent, High, Medium, Low, and On Hold labels for pull request triage and priority tracking.
+- AI-Work, Urgent, High, Medium, Low, and On Hold labels for PR triage and priority tracking
 
 ## [1.4.9] - 2026-04-23
 ### Fixed
@@ -423,7 +423,7 @@ Releases that have at least been deployed to staging, BUT NOT necessarily releas
 
 ## [1.4.8] - 2026-04-22
 ### Added
-- Template updater: maintain AI/instruction files and partially-maintained files from template repo with configurable section markers
+- Template updater: maintain AI/instruction and partially-maintained files via section markers
 
 ## [1.4.7] - 2026-04-10
 ### Fixed
@@ -459,7 +459,7 @@ Releases that have at least been deployed to staging, BUT NOT necessarily releas
 
 ## [1.3.3] - 2025-10-23
 ### Fixed
-- Moved repo setting load for global.json till after its determined that the repo hasn't got any dotnet files
+- Moved repo setting load for global.json till after it's determined the repo has no dotnet files
 
 ## [1.3.2] - 2025-10-13
 ### Changed
