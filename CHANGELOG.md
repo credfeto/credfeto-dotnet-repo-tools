@@ -15,6 +15,18 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Changed
 - Dependencies - Updated Credfeto.Version.Information.Generator to 1.0.156.2005
 - Dependencies - Updated Meziantou.Analyzer to 3.0.347
+||||||| parent of 0b1ea1be3 (refactor: switch cscleanup from Cocona to ConsoleAppFramework)
+- Git.Tests build test repositories in-process via LibGit2Sharp (about 2x faster) - #411
+- CleanUp benchmark tests use a short smoke run (1 warmup, 3 iterations) - #411
+- Dependencies - Updated Credfeto.Enumeration to 1.2.173.2738
+- Dependencies - Updated Microsoft.VisualStudio.Threading.Analyzers to 18.13.4
+- Dependencies - Updated Credfeto.Extensions.Linq to 1.0.179.2387
+- Git.Tests build test repositories in-process via LibGit2Sharp (about 2x faster) - #411
+- CleanUp benchmark tests use a short smoke run (1 warmup, 3 iterations) - #411
+- Dependencies - Updated Credfeto.Enumeration to 1.2.173.2738
+- Dependencies - Updated Microsoft.VisualStudio.Threading.Analyzers to 18.13.4
+- Dependencies - Updated Credfeto.Extensions.Linq to 1.0.179.2387
+- cscleanup uses ConsoleAppFramework instead of Cocona; an unknown option now exits 1 (was 129)
 ### Deprecated
 ### Removed
 ### Deployment Changes
