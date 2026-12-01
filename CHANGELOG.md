@@ -16,6 +16,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Changed
 - Dependencies - Updated Credfeto.Enumeration to 1.2.172.2720
 - Build - Target linux-x64 only for runtime identifiers (#417)
+- cscleanup uses ConsoleAppFramework instead of Cocona; an unknown option now exits 1 (was 129)
 ### Deprecated
 ### Removed
 ### Deployment Changes
