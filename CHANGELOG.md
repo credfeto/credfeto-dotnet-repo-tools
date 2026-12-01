@@ -13,6 +13,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Added
 ### Fixed
 ### Changed
+- cscleanup uses ConsoleAppFramework instead of Cocona; an unknown option now exits 1 (was 129)
 ### Deprecated
 ### Removed
 ### Deployment Changes
