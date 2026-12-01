@@ -15,6 +15,21 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Changed
 - Git.Tests build test repositories in-process via LibGit2Sharp (about 2x faster) - #411
 - CleanUp benchmark tests use a short smoke run (1 warmup, 3 iterations) - #411
+||||||| parent of eda08180d (refactor: switch cscleanup from Cocona to ConsoleAppFramework)
+- SDK - Updated DotNet SDK to 11.0.101
+- SDK - Updated DotNet SDK to 11.0.101
+||||||| parent of 93f2d3f43 (refactor: switch cscleanup from Cocona to ConsoleAppFramework)
+- Dependencies - Updated Credfeto.Enumeration to 1.2.172.2720
+- Build - Target linux-x64 only for runtime identifiers (#417)
+- Dependencies - Updated Meziantou.Analyzer to 3.0.346
+- Dependencies - Updated Microsoft.Extensions to 11.1.0
+- Dependencies - Updated NuGet to 8.0.1
+- Dependencies - Updated Credfeto.Enumeration to 1.2.172.2720
+- Build - Target linux-x64 only for runtime identifiers (#417)
+- Dependencies - Updated Meziantou.Analyzer to 3.0.346
+- Dependencies - Updated Microsoft.Extensions to 11.1.0
+- Dependencies - Updated NuGet to 8.0.1
+- cscleanup uses ConsoleAppFramework instead of Cocona; an unknown option now exits 1 (was 129)
 ### Deprecated
 ### Removed
 ### Deployment Changes
