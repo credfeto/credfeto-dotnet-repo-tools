@@ -13,8 +13,6 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Added
 ### Fixed
 ### Changed
-- Dependencies - Updated Credfeto.Version.Information.Generator to 1.0.152.1921
-- Dependencies - Updated Credfeto.Extensions.Linq to 1.0.175.2303
 ### Deprecated
 ### Removed
 ### Deployment Changes
@@ -22,6 +20,11 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 <!--
 Releases that have at least been deployed to staging, BUT NOT necessarily released to live.  Changes should be moved from [Unreleased] into here as they are merged into the appropriate release branch
 -->
+
+## [1.5.41] - 2026-12-01
+### Changed
+- Dependencies - Updated Credfeto.Version.Information.Generator to 1.0.152.1921
+- Dependencies - Updated Credfeto.Extensions.Linq to 1.0.175.2303
 
 ## [1.5.40] - 2026-11-30
 ### Changed
