@@ -17,6 +17,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 - Git.Tests build test repositories in-process via LibGit2Sharp (about 2x faster) - #411
 - CleanUp benchmark tests use a short smoke run (1 warmup, 3 iterations) - #411
 - Dependencies - Updated Credfeto.Enumeration to 1.2.173.2738
+- cscleanup uses ConsoleAppFramework instead of Cocona; an unknown option now exits 1 (was 129)
 ### Deprecated
 ### Removed
 ### Deployment Changes
