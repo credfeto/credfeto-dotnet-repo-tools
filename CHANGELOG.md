@@ -14,6 +14,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Fixed
 ### Changed
 - Dependencies - Updated Meziantou.Analyzer to 3.0.344
+- cscleanup uses ConsoleAppFramework instead of Cocona; an unknown option now exits 1 (was 129)
 ### Deprecated
 ### Removed
 ### Deployment Changes
