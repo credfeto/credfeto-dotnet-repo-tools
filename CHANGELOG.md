@@ -12,11 +12,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Security
 ### Added
 ### Fixed
-- Bulk updaters now persist package and tracking caches when cancelled (#247)
-- Each cache save is isolated so one failing save does not stop the others (#247)
 ### Changed
-- Dependencies - Updated Credfeto.Extensions.Linq to 1.0.176.2313
-- Dependencies - Updated Credfeto.Version.Information.Generator to 1.0.153.1931
 ### Deprecated
 ### Removed
 ### Deployment Changes
@@ -24,6 +20,14 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 <!--
 Releases that have at least been deployed to staging, BUT NOT necessarily released to live.  Changes should be moved from [Unreleased] into here as they are merged into the appropriate release branch
 -->
+
+## [1.5.43] - 2026-12-02
+### Fixed
+- Bulk updaters now persist package and tracking caches when cancelled (#247)
+- Each cache save is isolated so one failing save does not stop the others (#247)
+### Changed
+- Dependencies - Updated Credfeto.Extensions.Linq to 1.0.176.2313
+- Dependencies - Updated Credfeto.Version.Information.Generator to 1.0.153.1931
 
 ## [1.5.42] - 2026-12-02
 ### Changed
