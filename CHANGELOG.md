@@ -13,6 +13,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Added
 ### Fixed
 ### Changed
+- Dependencies - Updated Credfeto.Enumeration to 1.2.170.2667
 ### Deprecated
 ### Removed
 ### Deployment Changes
