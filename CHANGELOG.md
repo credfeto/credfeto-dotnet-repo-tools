@@ -14,6 +14,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Fixed
 ### Changed
 - Dependencies - Updated Credfeto.Version.Information.Generator to 1.0.154.1946
+- Dependencies - Updated Credfeto.Extensions.Linq to 1.0.177.2328
 ### Deprecated
 ### Removed
 ### Deployment Changes
