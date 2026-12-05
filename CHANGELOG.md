@@ -16,6 +16,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 - Dependencies - Updated xunit.analyzers to 2.4.0
 - Dependencies - Updated xunit.v3 to 4.0.4
 - Dependencies - Updated Credfeto.Enumeration to 1.2.171.2685
+- Dependencies - Updated Serilog.Extensions.Logging to 11.0.1
 ### Deprecated
 ### Removed
 ### Deployment Changes
