@@ -12,6 +12,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Security
 ### Added
 ### Fixed
+- Template sync now deletes files from mirror-folders that no longer exist in the template (#401)
 ### Changed
 - SDK - Updated DotNet SDK to 11.0.101
 ### Deprecated
