@@ -707,4 +707,21 @@ public sealed partial class CommandsTests : LoggingFolderCleanupTestBase
 
         Assert.Empty(results);
     }
+
+    [Fact]
+    public async Task ExpandGlobExcludesGeneratedFilesAsync()
+    {
+        string normal = await this.CreateFileAsync(relativePath: "Foo.cs", content: "public class Foo { }");
+        await this.CreateFileAsync(
+            relativePath: Path.Combine("obj", "Debug", "Attr.cs"),
+            content: "public class Attr { }"
+        );
+        await this.CreateFileAsync(relativePath: Path.Combine("generated", "Gen.cs"), content: "public class Gen { }");
+        await this.CreateFileAsync(relativePath: "Thing.generated.cs", content: "public class Thing { }");
+
+        string[] results = [.. Commands.ExpandGlob(glob: "**/*.cs", currentDirectory: this.TempFolder)];
+
+        string result = Assert.Single(results);
+        Assert.Equal(expected: normal, actual: result);
+    }
 }

@@ -54,7 +54,7 @@
     <RepositoryUrl>https://github.com/credfeto/credfeto-dotnet-repo-tools</RepositoryUrl>
     <RunAOTCompilation>false</RunAOTCompilation>
     <!-- ReadyToRun images can only be cross-compiled for Linux from the Linux build runners -->
-    <RuntimeIdentifiers>linux-x64;linux-arm64</RuntimeIdentifiers>
+    <RuntimeIdentifiers>linux-x64</RuntimeIdentifiers>
     <!-- Only the RID-specific tool packages are self-contained so the test project can still reference the executable -->
     <SelfContained Condition="'$(RuntimeIdentifier)' != ''">true</SelfContained>
     <TargetFramework>net11.0</TargetFramework>

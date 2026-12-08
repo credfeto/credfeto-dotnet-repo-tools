@@ -434,7 +434,13 @@ public sealed class Commands
         Matcher matcher = new();
         matcher.AddInclude(pattern);
 
-        return matcher.GetResultsInFullPath(baseDirectory);
+        return matcher
+            .GetResultsInFullPath(baseDirectory)
+            .Where(file =>
+                GeneratedSource.IsNonGenerated(
+                    Path.DirectorySeparatorChar + Path.GetRelativePath(relativeTo: baseDirectory, path: file)
+                )
+            );
     }
 
     private static (string BaseDirectory, string Pattern) GetGlobBaseDirectoryAndPattern(

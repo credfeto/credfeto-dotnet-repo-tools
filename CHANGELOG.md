@@ -12,8 +12,10 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Security
 ### Added
 ### Fixed
+- Formatter glob inputs now exclude generated files like directory inputs do (#249)
 ### Changed
 - Dependencies - Updated Credfeto.Enumeration to 1.2.172.2720
+- Build - Target linux-x64 only for runtime identifiers (#417)
 ### Deprecated
 ### Removed
 ### Deployment Changes
