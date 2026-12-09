@@ -13,6 +13,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Added
 ### Fixed
 ### Changed
+- Reduced test run and commit hook duration - #411
 ### Deprecated
 ### Removed
 ### Deployment Changes
