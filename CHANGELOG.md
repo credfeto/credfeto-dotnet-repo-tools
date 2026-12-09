@@ -15,7 +15,8 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 - Template sync now deletes files from mirror-folders that no longer exist in the template (#401)
 ### Changed
 - SDK - Updated DotNet SDK to 11.0.101
-- Reduced test run and commit hook duration - #411
+- Git.Tests build test repositories in-process via LibGit2Sharp (about 2x faster) - #411
+- CleanUp benchmark tests use a short smoke run (1 warmup, 3 iterations) - #411
 ### Deprecated
 ### Removed
 ### Deployment Changes
