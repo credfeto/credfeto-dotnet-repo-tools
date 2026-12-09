@@ -6,6 +6,9 @@ namespace Credfeto.DotNet.Repo.Tools.CleanUp.Benchmark.Tests.Bench;
 
 // In-process: BenchmarkDotNet 0.15.8's out-of-process toolchain cannot validate the SDK for net11.0
 [InProcess]
+// Smoke configuration: a short run catches regressions without a multi-minute default BenchmarkDotNet run
+[WarmupCount(1)]
+[IterationCount(3)]
 [MemoryDiagnoser(false)]
 [SuppressMessage(
     category: "FunFair.CodeAnalysis",
