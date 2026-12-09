@@ -1361,4 +1361,101 @@ public sealed class BulkTemplateUpdaterTests : TestBase, IDisposable
         await repoRepository.DidNotReceive().PushAsync(Arg.Any<CancellationToken>());
         this._trackingCache.Received(1).Set(repoUrl: REPO_URL, value: TRACKING_HASH);
     }
+
+    [SuppressMessage(
+        category: "Style",
+        checkId: "IDE0028: Collection initialization can be simplified",
+        Justification = "A collection expression cannot pass an IEqualityComparer to the Dictionary constructor; simplifying would silently drop Ordinal and change lookup semantics"
+    )]
+    private static TemplateConfig MirrorFolderTemplateConfig()
+    {
+        return new TemplateConfig(
+            general: new GeneralTemplateConfig(
+                files: new Dictionary<string, string>(StringComparer.Ordinal),
+                mirrorFolders: new Dictionary<string, string>(StringComparer.Ordinal) { ["mirror"] = "Mirror" }
+            ),
+            gitHub: new GitHubTemplateConfig(
+                issueTemplates: false,
+                pullRequestTemplates: false,
+                actions: false,
+                linters: false,
+                files: new Dictionary<string, string>(StringComparer.Ordinal),
+                dependabot: new DependabotTemplateConfig(generate: false),
+                labels: new LabelsTemplateConfig(generate: false)
+            ),
+            dotNet: new DotnetTemplateConfig(
+                globalJson: false,
+                jetBrainsDotSettings: false,
+                files: new Dictionary<string, string>(StringComparer.Ordinal)
+            ),
+            cleanup: new CleanupTemplateConfig(files: new Dictionary<string, string>(StringComparer.Ordinal))
+        );
+    }
+
+    private Task WriteFileAsync(string baseFolder, string relativePath)
+    {
+        string fullPath = Path.Combine(baseFolder, relativePath);
+        string? parent = Path.GetDirectoryName(fullPath);
+
+        if (!string.IsNullOrEmpty(parent))
+        {
+            Directory.CreateDirectory(parent);
+        }
+
+        return File.WriteAllTextAsync(
+            path: fullPath,
+            contents: relativePath,
+            cancellationToken: this.CancellationToken()
+        );
+    }
+
+    [Fact]
+    public async Task BulkUpdateWithMirrorFolderRemovesFilesNotInTemplateAsync()
+    {
+        string repoDir = await this.PrepareRepoWithChangeLogAsync();
+        await this.WriteFileAsync(baseFolder: this._tempFolder, relativePath: "mirror/kept.md");
+        await this.WriteFileAsync(baseFolder: repoDir, relativePath: "mirror/kept.md");
+        await this.WriteFileAsync(baseFolder: repoDir, relativePath: "mirror/old/orphan.md");
+
+        this.MockTemplateConfig(MirrorFolderTemplateConfig());
+        this.MockDotNetFiles(repoDir: repoDir, new DotNetFiles(SourceDirectory: repoDir, Solutions: [], Projects: []));
+        this.MockTrackingHash(TRACKING_HASH);
+
+        IGitRepository repoRepository = await this.UpdateSingleRepoAsync(repoDir);
+
+        Assert.False(
+            File.Exists(Path.Combine(repoDir, "mirror", "old", "orphan.md")),
+            userMessage: "Expected the file missing from the template to have been removed"
+        );
+        Assert.True(
+            File.Exists(Path.Combine(repoDir, "mirror", "kept.md")),
+            userMessage: "Expected the file in the template to be kept"
+        );
+        await repoRepository
+            .Received(1)
+            .CommitAsync(
+                message: "[Mirror] Removed mirror/old/orphan.md",
+                cancellationToken: Arg.Any<CancellationToken>()
+            );
+        await repoRepository.Received(1).PushAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task BulkUpdateWithMirrorFolderMatchingTemplateDoesNotCommitAsync()
+    {
+        string repoDir = await this.PrepareRepoWithChangeLogAsync();
+        await this.WriteFileAsync(baseFolder: this._tempFolder, relativePath: "mirror/kept.md");
+        await this.WriteFileAsync(baseFolder: repoDir, relativePath: "mirror/kept.md");
+
+        this.MockTemplateConfig(MirrorFolderTemplateConfig());
+        this.MockDotNetFiles(repoDir: repoDir, new DotNetFiles(SourceDirectory: repoDir, Solutions: [], Projects: []));
+        this.MockTrackingHash(TRACKING_HASH);
+
+        IGitRepository repoRepository = await this.UpdateSingleRepoAsync(repoDir);
+
+        await repoRepository
+            .DidNotReceive()
+            .CommitAsync(message: Arg.Any<string>(), cancellationToken: Arg.Any<CancellationToken>());
+        await repoRepository.DidNotReceive().PushAsync(Arg.Any<CancellationToken>());
+    }
 }
