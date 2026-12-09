@@ -11,6 +11,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ## [Unreleased]
 ### Security
 ### Added
+- Dependabot config: group eslint, react and babel npm updates and add generated-by header
 ### Fixed
 - Generated dependabot, labels and partial files always use LF line endings - #246
 ### Changed
