@@ -15,10 +15,43 @@ public sealed class DependaBotConfigBuilder : IDependaBotConfigBuilder
     private const string Reviewer = "credfeto";
     private const string RootDirectory = "/";
 
+    // Sort order: unscoped packages first, then scoped packages, each alphabetical, ascending, case-insensitive
+    private static readonly IReadOnlyList<string> BabelPatterns = ["babel-*", "@babel/*"];
+
+    // Sort order: unscoped packages first, then scoped packages, each alphabetical, ascending, case-insensitive
+    private static readonly IReadOnlyList<string> EslintPatterns =
+    [
+        "eslint",
+        "eslint-plugin-*",
+        "globals",
+        "typescript-eslint",
+        "@eslint/*",
+        "@typescript-eslint/*",
+    ];
+
+    // Sort order: unscoped packages first, then scoped packages, each alphabetical, ascending, case-insensitive
+    private static readonly IReadOnlyList<string> ReactPatterns =
+    [
+        "react",
+        "react-dom",
+        "@testing-library/*",
+        "@types/react",
+        "@types/react-dom",
+        "@vitejs/plugin-react",
+    ];
+
+    // Sort order: unscoped packages first, then scoped packages, each alphabetical, ascending, case-insensitive
     private static readonly IReadOnlyList<string> VitestPatterns = ["vitest", "@vitest/*"];
 
+    // Sort order: alphabetical by group name, ascending, case-insensitive (no pattern is shared between groups, so Dependabot's first-match rule is unaffected)
     private static readonly IReadOnlyList<DependabotGroup> NpmGroups =
     [
+        new(Name: "babel", AppliesTo: "version-updates", Patterns: BabelPatterns),
+        new(Name: "babel-security", AppliesTo: "security-updates", Patterns: BabelPatterns),
+        new(Name: "eslint", AppliesTo: "version-updates", Patterns: EslintPatterns),
+        new(Name: "eslint-security", AppliesTo: "security-updates", Patterns: EslintPatterns),
+        new(Name: "react", AppliesTo: "version-updates", Patterns: ReactPatterns),
+        new(Name: "react-security", AppliesTo: "security-updates", Patterns: ReactPatterns),
         new(Name: "vitest", AppliesTo: "version-updates", Patterns: VitestPatterns),
         new(Name: "vitest-security", AppliesTo: "security-updates", Patterns: VitestPatterns),
     ];
