@@ -449,6 +449,12 @@ public sealed class BulkTemplateUpdater : IBulkTemplateUpdater
             cancellationToken: cancellationToken
         );
 
+        changes += await this.RemoveMirrorFolderOrphansAsync(
+            updateContext: updateContext,
+            repoContext: repoContext,
+            cancellationToken: cancellationToken
+        );
+
         changes += await this.UpdatePartialFilesAsync(fileContext: fileContext, cancellationToken: cancellationToken);
 
         if (
@@ -461,6 +467,50 @@ public sealed class BulkTemplateUpdater : IBulkTemplateUpdater
             )
         )
         {
+            ++changes;
+        }
+
+        return changes;
+    }
+
+    private async ValueTask<int> RemoveMirrorFolderOrphansAsync(
+        TemplateUpdateContext updateContext,
+        RepoContext repoContext,
+        CancellationToken cancellationToken
+    )
+    {
+        int changes = 0;
+
+        foreach ((string folderPath, string prefix) in updateContext.TemplateConfig.General.MirrorFolders)
+        {
+            IReadOnlyList<string> orphans = MirrorFolderOrphans.Find(
+                templateFolder: updateContext.TemplateFolder,
+                repoFolder: repoContext.WorkingDirectory,
+                folderPath: folderPath
+            );
+
+            if (orphans.Count == 0)
+            {
+                continue;
+            }
+
+            MirrorFolderOrphans.Delete(repoFolder: repoContext.WorkingDirectory, files: orphans);
+
+            foreach (string orphan in orphans)
+            {
+                this._logger.LogRemovedMirrorFolderOrphan(
+                    clonePath: repoContext.ClonePath,
+                    folderPath: folderPath,
+                    fileName: orphan
+                );
+            }
+
+            await repoContext.Repository.CommitAsync(
+                message: $"[{prefix}] Removed {string.Join(separator: ", ", values: orphans)}",
+                cancellationToken: cancellationToken
+            );
+            await repoContext.Repository.PushAsync(cancellationToken: cancellationToken);
+
             ++changes;
         }
 
