@@ -240,4 +240,16 @@ internal static partial class BulkTemplateUpdaterLoggingExtensions
         string fileName,
         Exception exception
     );
+
+    [LoggerMessage(
+        EventId = 25,
+        Level = LogLevel.Information,
+        Message = "{clonePath}: Removed {fileName} as it is not in the template mirror folder {folderPath}"
+    )]
+    public static partial void LogRemovedMirrorFolderOrphan(
+        this ILogger<BulkTemplateUpdater> logger,
+        string clonePath,
+        string folderPath,
+        string fileName
+    );
 }
