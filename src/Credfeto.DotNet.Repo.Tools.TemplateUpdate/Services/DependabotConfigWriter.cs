@@ -10,6 +10,7 @@ namespace Credfeto.DotNet.Repo.Tools.TemplateUpdate.Services;
 public static class DependabotConfigWriter
 {
     private const string UpdatesHeader = "updates:";
+    private const char LineFeed = '\n';
 
     public static List<string> StartConfig()
     {
@@ -18,7 +19,7 @@ public static class DependabotConfigWriter
 
     public static string ToDocument(IReadOnlyList<string> config)
     {
-        return string.Join(separator: Environment.NewLine, values: config) + Environment.NewLine;
+        return string.Join(separator: LineFeed, values: config) + LineFeed;
     }
 
     public static void AddEcosystemSection(

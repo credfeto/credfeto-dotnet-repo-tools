@@ -7,6 +7,8 @@ public static class PartialFileHelper
     public const string DefaultGloballyMaintainedMarker = "<!-- Globally Maintained -->";
     public const string DefaultLocallyMaintainedMarker = "<!-- Locally Maintained -->";
 
+    private const string LineFeed = "\n";
+
     public static string BuildContent(
         string globalContent,
         string? existingTargetContent,
@@ -25,11 +27,11 @@ public static class PartialFileHelper
         );
 
         return globallyMaintainedMarker
-            + Environment.NewLine
+            + LineFeed
             + extractedGlobalContent
-            + Environment.NewLine
+            + LineFeed
             + locallyMaintainedMarker
-            + Environment.NewLine
+            + LineFeed
             + localContent;
     }
 
