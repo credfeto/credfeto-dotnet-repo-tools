@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Credfeto.DotNet.Repo.Tools.TemplateUpdate.Services;
 using FunFair.Test.Common;
 using Xunit;
@@ -78,6 +78,25 @@ public sealed class LabelsBuilderTests : LoggingTestBase
         Assert.DoesNotContain("\u2013", labelsYaml, StringComparison.Ordinal);
         Assert.DoesNotContain("\u2014", labelerYaml, StringComparison.Ordinal);
         Assert.DoesNotContain("\u2013", labelerYaml, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void BuildLabelsConfigUsesLineFeedOnly()
+    {
+        (string labelsYaml, string labelerYaml) = this._labelsBuilder.BuildLabelsConfig([]);
+
+        Assert.DoesNotContain(
+            expectedSubstring: "\r",
+            actualString: labelsYaml,
+            comparisonType: StringComparison.Ordinal
+        );
+        Assert.DoesNotContain(
+            expectedSubstring: "\r",
+            actualString: labelerYaml,
+            comparisonType: StringComparison.Ordinal
+        );
+        Assert.EndsWith(expectedEndString: "\n", actualString: labelsYaml, comparisonType: StringComparison.Ordinal);
+        Assert.EndsWith(expectedEndString: "\n", actualString: labelerYaml, comparisonType: StringComparison.Ordinal);
     }
 
     [Fact]

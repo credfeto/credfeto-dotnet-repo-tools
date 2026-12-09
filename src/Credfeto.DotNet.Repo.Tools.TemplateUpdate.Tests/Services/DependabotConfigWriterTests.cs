@@ -32,15 +32,20 @@ public sealed class DependabotConfigWriterTests : TestBase
     }
 
     [Fact]
-    public void ToDocumentJoinsLinesWithNewLineAndAddsTrailingNewLine()
+    public void ToDocumentJoinsLinesWithLineFeedAndAddsTrailingLineFeed()
     {
         string result = DependabotConfigWriter.ToDocument(["a", "", "b"]);
 
-        Assert.Equal(
-            expected: "a" + Environment.NewLine + Environment.NewLine + "b" + Environment.NewLine,
-            actual: result,
-            comparer: StringComparer.Ordinal
-        );
+        Assert.Equal(expected: "a\n\nb\n", actual: result, comparer: StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public void ToDocumentContainsNoCarriageReturns()
+    {
+        string result = DependabotConfigWriter.ToDocument(DependabotConfigWriter.StartConfig());
+
+        Assert.DoesNotContain(expectedSubstring: "\r", actualString: result, comparisonType: StringComparison.Ordinal);
+        Assert.EndsWith(expectedEndString: "\n", actualString: result, comparisonType: StringComparison.Ordinal);
     }
 
     [Fact]
