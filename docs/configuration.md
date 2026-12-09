@@ -144,7 +144,7 @@ Used by `update-template` (`--template-config`) to describe which files, folders
 | Section | Description |
 | --- | --- |
 | `general.files` | Map of source path to category for general files to sync |
-| `general.mirror-folders` | Folders mirrored wholesale from the template |
+| `general.mirror-folders` | Map of folder path to commit prefix for folders mirrored from the template. Each target folder is made identical to the template folder: files missing from the template are deleted and empty folders left behind are removed. A missing or empty template folder deletes nothing, and `ai/local/` and `.git/` are never touched |
 | `general.partial-files` | Files synced only in part, keyed by path, each with a `type` and optional `match` |
 | `dotNet.global-json` | Whether to sync `global.json` |
 | `dotNet.resharper-dotsettings` | Whether to sync the ReSharper `.dotsettings` file |
