@@ -12,9 +12,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Security
 ### Added
 ### Fixed
-- Template sync now deletes files from mirror-folders that no longer exist in the template (#401)
 ### Changed
-- SDK - Updated DotNet SDK to 11.0.101
 ### Deprecated
 ### Removed
 ### Deployment Changes
@@ -22,6 +20,12 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 <!--
 Releases that have at least been deployed to staging, BUT NOT necessarily released to live.  Changes should be moved from [Unreleased] into here as they are merged into the appropriate release branch
 -->
+
+## [1.5.49] - 2026-12-09
+### Fixed
+- Template sync now deletes files from mirror-folders that no longer exist in the template (#401)
+### Changed
+- SDK - Updated DotNet SDK to 11.0.101
 
 ## [1.5.48] - 2026-12-09
 ### Fixed
