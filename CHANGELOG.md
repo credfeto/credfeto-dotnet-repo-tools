@@ -18,6 +18,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 - Build - Target linux-x64 only for runtime identifiers (#417)
 - Dependencies - Updated Meziantou.Analyzer to 3.0.346
 - Dependencies - Updated Microsoft.Extensions to 11.1.0
+- Dependencies - Updated NuGet to 8.0.1
 ### Deprecated
 ### Removed
 ### Deployment Changes
