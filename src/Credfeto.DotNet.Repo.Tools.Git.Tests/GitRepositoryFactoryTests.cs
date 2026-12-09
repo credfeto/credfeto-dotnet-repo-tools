@@ -1,14 +1,13 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using Credfeto.DotNet.Repo.Tools.Git.Helpers;
 using Credfeto.DotNet.Repo.Tools.Git.Interfaces;
 using Credfeto.DotNet.Repo.Tools.Git.Interfaces.Exceptions;
 using Credfeto.DotNet.Repo.Tools.Git.Services;
 using FunFair.Test.Common;
+using LibGit2Sharp;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Xunit;
@@ -83,7 +82,7 @@ public sealed class GitRepositoryFactoryTests : LoggingFolderCleanupTestBase
     public async Task OpenOrCloneAsync_WithExistingGitRepoAndNoLockJson_ThrowsWhenResetFails()
     {
         string scratchDir = Path.Combine(path1: this.TempFolder, path2: "scratch");
-        await CreateMinimalGitRepoAsync(repoPath: scratchDir, cancellationToken: this.CancellationToken());
+        await this.CreateMinimalGitRepoAsync(repoPath: scratchDir, cancellationToken: this.CancellationToken());
 
         await Assert.ThrowsAsync<GitException>(() =>
             this
@@ -100,7 +99,7 @@ public sealed class GitRepositoryFactoryTests : LoggingFolderCleanupTestBase
     public async Task OpenOrCloneAsync_WithDestinationPathContainingSpaces_ClonesSuccessfullyAsync()
     {
         string sourceRepoPath = Path.Combine(this.TempFolder, "source-repo");
-        await CreateMinimalGitRepoAsync(repoPath: sourceRepoPath, cancellationToken: this.CancellationToken());
+        await this.CreateMinimalGitRepoAsync(repoPath: sourceRepoPath, cancellationToken: this.CancellationToken());
 
         string destinationPath = Path.Combine(this.TempFolder, "destination with spaces");
 
@@ -123,7 +122,7 @@ public sealed class GitRepositoryFactoryTests : LoggingFolderCleanupTestBase
     public async Task OpenOrCloneAsync_WithExistingDirectoryWithoutRepository_ReClonesAsync()
     {
         string sourceRepoPath = Path.Combine(this.TempFolder, "source-repo");
-        await CreateMinimalGitRepoAsync(repoPath: sourceRepoPath, cancellationToken: this.CancellationToken());
+        await this.CreateMinimalGitRepoAsync(repoPath: sourceRepoPath, cancellationToken: this.CancellationToken());
 
         string destinationPath = Path.Combine(this.TempFolder, "destination");
         Directory.CreateDirectory(destinationPath);
@@ -142,7 +141,7 @@ public sealed class GitRepositoryFactoryTests : LoggingFolderCleanupTestBase
     public async Task OpenOrCloneAsync_WithExistingDirectoryWithEmptyGitFolder_ReClonesAsync()
     {
         string sourceRepoPath = Path.Combine(this.TempFolder, "source-repo");
-        await CreateMinimalGitRepoAsync(repoPath: sourceRepoPath, cancellationToken: this.CancellationToken());
+        await this.CreateMinimalGitRepoAsync(repoPath: sourceRepoPath, cancellationToken: this.CancellationToken());
 
         string destinationPath = Path.Combine(this.TempFolder, "destination");
         Directory.CreateDirectory(Path.Combine(destinationPath, ".git"));
@@ -185,11 +184,11 @@ public sealed class GitRepositoryFactoryTests : LoggingFolderCleanupTestBase
     }
 
     [Fact]
-    public async Task OpenExisting_WithBareRepository_ThrowsGitExceptionAsync()
+    public void OpenExisting_WithBareRepository_ThrowsGitException()
     {
         string folder = Path.Combine(path1: this.TempFolder, path2: "bare-repo");
         Directory.CreateDirectory(folder);
-        await RunGitAsync(repoPath: folder, arguments: "init --bare", cancellationToken: this.CancellationToken());
+        Repository.Init(path: folder, isBare: true);
 
         Assert.Throws<GitException>(() => this._gitRepositoryFactory.OpenExisting(folder));
     }
@@ -198,7 +197,7 @@ public sealed class GitRepositoryFactoryTests : LoggingFolderCleanupTestBase
     public async Task OpenExisting_WithSubfolderOfRepository_CommitsWithoutResettingBranchAsync()
     {
         string repoPath = Path.Combine(path1: this.TempFolder, path2: "existing-repo");
-        await CreateMinimalGitRepoAsync(repoPath: repoPath, cancellationToken: this.CancellationToken());
+        await this.CreateMinimalGitRepoAsync(repoPath: repoPath, cancellationToken: this.CancellationToken());
 
         string subFolder = Path.Combine(path1: repoPath, path2: "src");
         Directory.CreateDirectory(subFolder);
@@ -291,70 +290,13 @@ public sealed class GitRepositoryFactoryTests : LoggingFolderCleanupTestBase
             .ToLowerInvariant();
     }
 
-    private static async Task CreateMinimalGitRepoAsync(string repoPath, CancellationToken cancellationToken)
+    private Task CreateMinimalGitRepoAsync(string repoPath, CancellationToken cancellationToken)
     {
-        string emptyHooksDir = Path.Combine(Path.GetTempPath(), "empty-hooks-" + Guid.NewGuid().ToString("N")[..8]);
-        Directory.CreateDirectory(emptyHooksDir);
-        Directory.CreateDirectory(repoPath);
-
-        await RunGitAsync(
+        return LocalTestRepository.CreateAsync(
             repoPath: repoPath,
-            arguments: "init --initial-branch=feature/test",
+            hooksPath: Path.Combine(path1: this.TempFolder, path2: "empty-hooks"),
             cancellationToken: cancellationToken
         );
-        await RunGitAsync(
-            repoPath: repoPath,
-            arguments: $"config core.hooksPath \"{emptyHooksDir}\"",
-            cancellationToken: cancellationToken
-        );
-        await RunGitAsync(
-            repoPath: repoPath,
-            arguments: "config user.email \"test@example.com\"",
-            cancellationToken: cancellationToken
-        );
-        await RunGitAsync(
-            repoPath: repoPath,
-            arguments: "config user.name \"Test User\"",
-            cancellationToken: cancellationToken
-        );
-        await RunGitAsync(
-            repoPath: repoPath,
-            arguments: "config commit.gpgsign false",
-            cancellationToken: cancellationToken
-        );
-
-        await File.WriteAllTextAsync(
-            path: Path.Combine(repoPath, "README.md"),
-            contents: "# Test\n",
-            cancellationToken: cancellationToken
-        );
-
-        await RunGitAsync(repoPath: repoPath, arguments: "add -A", cancellationToken: cancellationToken);
-        await RunGitAsync(
-            repoPath: repoPath,
-            arguments: "commit -m \"Initial commit\"",
-            cancellationToken: cancellationToken
-        );
-    }
-
-    private static async Task RunGitAsync(string repoPath, string arguments, CancellationToken cancellationToken)
-    {
-        ProcessStartInfo psi = new()
-        {
-            FileName = "git",
-            Arguments = arguments,
-            WorkingDirectory = repoPath,
-            UseShellExecute = false,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            CreateNoWindow = true,
-        };
-
-        GitCommandLine.RemoveRepositoryOverrides(psi);
-
-        using Process process = Process.Start(psi) ?? throw new InvalidOperationException("Failed to start git");
-
-        await process.WaitForExitAsync(cancellationToken);
     }
 
     private async Task CloneTestCommonAsync(string uri, CancellationToken cancellationToken)
