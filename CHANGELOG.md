@@ -12,6 +12,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Security
 ### Added
 ### Fixed
+- Generated dependabot, labels and partial files always use LF line endings - #246
 ### Changed
 - Git.Tests build test repositories in-process via LibGit2Sharp (about 2x faster) - #411
 - CleanUp benchmark tests use a short smoke run (1 warmup, 3 iterations) - #411
