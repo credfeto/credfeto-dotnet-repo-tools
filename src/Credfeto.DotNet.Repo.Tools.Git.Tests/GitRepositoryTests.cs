@@ -16,10 +16,12 @@ namespace Credfeto.DotNet.Repo.Tools.Git.Tests;
 
 public sealed class GitRepositoryTests : LoggingFolderCleanupTestBase
 {
-    private const string DEFAULT_BRANCH = "feature/test";
+    private const string DEFAULT_BRANCH = LocalTestRepository.DefaultBranch;
 
     public GitRepositoryTests(ITestOutputHelper output)
         : base(output) { }
+
+    private string EmptyHooksPath => Path.Combine(path1: this.TempFolder, path2: "empty-hooks");
 
     [Fact]
     public async Task Constructor_SetsClonePathAndWorkingDirectory()
@@ -1102,29 +1104,19 @@ public sealed class GitRepositoryTests : LoggingFolderCleanupTestBase
     {
         string sourceRepoPath = await this.CreateTempGitRepoAsync(cancellationToken);
 
-        foreach (string branch in branches)
+        using (Repository sourceRepo = new(sourceRepoPath))
         {
-            await RunGitAsync(
-                repoPath: sourceRepoPath,
-                arguments: $"checkout -b {branch}",
-                cancellationToken: cancellationToken
-            );
-            await File.WriteAllTextAsync(
-                path: Path.Combine(sourceRepoPath, branch.Replace(oldChar: '/', newChar: '-') + ".txt"),
-                contents: "content\n",
-                cancellationToken: cancellationToken
-            );
-            await RunGitAsync(repoPath: sourceRepoPath, arguments: "add -A", cancellationToken: cancellationToken);
-            await RunGitAsync(
-                repoPath: sourceRepoPath,
-                arguments: $"commit -m \"Add {branch} file\"",
-                cancellationToken: cancellationToken
-            );
-            await RunGitAsync(
-                repoPath: sourceRepoPath,
-                arguments: $"checkout {DEFAULT_BRANCH}",
-                cancellationToken: cancellationToken
-            );
+            foreach (string branch in branches)
+            {
+                Commands.Checkout(repository: sourceRepo, branch: sourceRepo.CreateBranch(branch));
+                await File.WriteAllTextAsync(
+                    path: Path.Combine(sourceRepoPath, branch.Replace(oldChar: '/', newChar: '-') + ".txt"),
+                    contents: "content\n",
+                    cancellationToken: cancellationToken
+                );
+                LocalTestRepository.CommitAll(repo: sourceRepo, message: $"Add {branch} file");
+                Commands.Checkout(repository: sourceRepo, committishOrBranchSpec: DEFAULT_BRANCH);
+            }
         }
 
         return await this.CreateLocalBareRemoteAsync(
@@ -1142,29 +1134,7 @@ public sealed class GitRepositoryTests : LoggingFolderCleanupTestBase
             arguments: $"clone \"{bareRemotePath}\" \"{testRepoPath}\"",
             cancellationToken: cancellationToken
         );
-        await RunGitAsync(
-            repoPath: testRepoPath,
-            arguments: "config user.email \"test@example.com\"",
-            cancellationToken: cancellationToken
-        );
-        await RunGitAsync(
-            repoPath: testRepoPath,
-            arguments: "config user.name \"Test User\"",
-            cancellationToken: cancellationToken
-        );
-        await RunGitAsync(
-            repoPath: testRepoPath,
-            arguments: "config commit.gpgsign false",
-            cancellationToken: cancellationToken
-        );
-
-        string emptyHooksPath = Path.Combine(this.TempFolder, "empty-hooks");
-        Directory.CreateDirectory(emptyHooksPath);
-        await RunGitAsync(
-            repoPath: testRepoPath,
-            arguments: $"config core.hooksPath \"{emptyHooksPath}\"",
-            cancellationToken: cancellationToken
-        );
+        LocalTestRepository.Configure(repoPath: testRepoPath, hooksPath: this.EmptyHooksPath);
 
         return testRepoPath;
     }
@@ -1203,47 +1173,10 @@ public sealed class GitRepositoryTests : LoggingFolderCleanupTestBase
     private async Task<string> CreateTempGitRepoAsync(CancellationToken cancellationToken)
     {
         string repoPath = Path.Combine(this.TempFolder, "git-repo-" + Guid.NewGuid().ToString("N")[..8]);
-        Directory.CreateDirectory(repoPath);
 
-        string emptyHooksPath = Path.Combine(this.TempFolder, "empty-hooks");
-        Directory.CreateDirectory(emptyHooksPath);
-
-        await RunGitAsync(
+        await LocalTestRepository.CreateAsync(
             repoPath: repoPath,
-            arguments: $"init --initial-branch={DEFAULT_BRANCH}",
-            cancellationToken: cancellationToken
-        );
-        await RunGitAsync(
-            repoPath: repoPath,
-            arguments: $"config core.hooksPath \"{emptyHooksPath}\"",
-            cancellationToken: cancellationToken
-        );
-        await RunGitAsync(
-            repoPath: repoPath,
-            arguments: "config user.email \"test@example.com\"",
-            cancellationToken: cancellationToken
-        );
-        await RunGitAsync(
-            repoPath: repoPath,
-            arguments: "config user.name \"Test User\"",
-            cancellationToken: cancellationToken
-        );
-        await RunGitAsync(
-            repoPath: repoPath,
-            arguments: "config commit.gpgsign false",
-            cancellationToken: cancellationToken
-        );
-
-        await File.WriteAllTextAsync(
-            path: Path.Combine(repoPath, "README.md"),
-            contents: "# Test Repo\n",
-            cancellationToken: cancellationToken
-        );
-
-        await RunGitAsync(repoPath: repoPath, arguments: "add -A", cancellationToken: cancellationToken);
-        await RunGitAsync(
-            repoPath: repoPath,
-            arguments: "commit -m \"Initial commit\"",
+            hooksPath: this.EmptyHooksPath,
             cancellationToken: cancellationToken
         );
 
