@@ -41,6 +41,7 @@ public sealed class FileUpdater : IFileUpdater
                 changelogUpdate: changelogUpdate,
                 cancellationToken: cancellationToken
             ),
+            Difference.SOURCE_MISSING => false,
             _ => this.AlreadyUpToDate(copyInstruction),
         };
     }
