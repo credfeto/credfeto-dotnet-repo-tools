@@ -13,14 +13,6 @@ namespace Credfeto.DotNet.Repo.Tools.Git.Services;
 
 public sealed class GitRepositoryFactory : IGitRepositoryFactory
 {
-    private static readonly CloneOptions GitCloneOptions = new()
-    {
-        Checkout = true,
-        IsBare = false,
-        RecurseSubmodules = true,
-        FetchOptions = { Prune = true, TagFetchMode = TagFetchMode.All },
-    };
-
     private readonly IGitRepositoryLocator _locator;
     private readonly ILogger<GitRepositoryFactory> _logger;
     private readonly ILoggerFactory _loggerFactory;
@@ -161,14 +153,12 @@ public sealed class GitRepositoryFactory : IGitRepositoryFactory
     {
         this._logger.CloningRepo(repoUrl: repoUrl, repoPath: destinationPath);
 
-        string? path = IsHttps(repoUrl)
-            ? Repository.Clone(sourceUrl: repoUrl, workdirPath: destinationPath, options: GitCloneOptions)
-            : await CloneSshAsync(
-                sourceUrl: repoUrl,
-                workdirPath: workDir,
-                destinationPath: destinationPath,
-                cancellationToken: cancellationToken
-            );
+        string? path = await CloneExternalAsync(
+            sourceUrl: repoUrl,
+            workdirPath: workDir,
+            destinationPath: destinationPath,
+            cancellationToken: cancellationToken
+        );
 
         if (string.IsNullOrWhiteSpace(path))
         {
@@ -186,7 +176,7 @@ public sealed class GitRepositoryFactory : IGitRepositoryFactory
         );
     }
 
-    private static async ValueTask<string?> CloneSshAsync(
+    private static async ValueTask<string?> CloneExternalAsync(
         string sourceUrl,
         string workdirPath,
         string destinationPath,
@@ -206,10 +196,5 @@ public sealed class GitRepositoryFactory : IGitRepositoryFactory
         }
 
         return destinationPath;
-    }
-
-    private static bool IsHttps(string repoUrl)
-    {
-        return repoUrl.StartsWith(value: "https://", comparisonType: StringComparison.OrdinalIgnoreCase);
     }
 }
