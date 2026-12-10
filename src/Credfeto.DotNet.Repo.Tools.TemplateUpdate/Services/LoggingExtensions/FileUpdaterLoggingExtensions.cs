@@ -64,7 +64,7 @@ internal static partial class FileUpdaterLoggingExtensions
         string targetFileName
     );
 
-    [LoggerMessage(EventId = 7, Level = LogLevel.Debug, Message = "{sourceFileName} is missing, skipping update")]
+    [LoggerMessage(EventId = 7, Level = LogLevel.Warning, Message = "{sourceFileName} is missing, skipping update")]
     private static partial void LogSourceMissing(this ILogger<FileUpdater> logger, string sourceFileName);
 
     [LoggerMessage(EventId = 8, Level = LogLevel.Information, Message = "Committing {targetFileName} : {message}")]
