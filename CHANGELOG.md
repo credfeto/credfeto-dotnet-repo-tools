@@ -11,13 +11,8 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ## [Unreleased]
 ### Security
 ### Added
-- Dependabot config: group eslint, react and babel npm updates and add generated-by header
 ### Fixed
-- Missing template source files are now logged as a warning and no longer reported as up to date
 ### Changed
-- Dependencies - Updated Credfeto.Version.Information.Generator to 1.0.156.2005
-- Dependencies - Updated Meziantou.Analyzer to 3.0.350
-- HTTPS clones now use the external git path so they honour cancellation (#223)
 ### Deprecated
 ### Removed
 ### Deployment Changes
@@ -25,6 +20,16 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 <!--
 Releases that have at least been deployed to staging, BUT NOT necessarily released to live.  Changes should be moved from [Unreleased] into here as they are merged into the appropriate release branch
 -->
+
+## [1.5.51] - 2026-12-10
+### Added
+- Dependabot config: group eslint, react and babel npm updates and add generated-by header
+### Fixed
+- Missing template source files are now logged as a warning and no longer reported as up to date
+### Changed
+- Dependencies - Updated Credfeto.Version.Information.Generator to 1.0.156.2005
+- Dependencies - Updated Meziantou.Analyzer to 3.0.350
+- HTTPS clones now use the external git path so they honour cancellation (#223)
 
 ## [1.5.50] - 2026-12-10
 ### Fixed
