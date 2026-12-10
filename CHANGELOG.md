@@ -13,6 +13,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Added
 - Dependabot config: group eslint, react and babel npm updates and add generated-by header
 ### Fixed
+- Missing template source files are now logged as a warning and no longer reported as up to date
 ### Changed
 - Dependencies - Updated Credfeto.Version.Information.Generator to 1.0.156.2005
 - Dependencies - Updated Meziantou.Analyzer to 3.0.350
