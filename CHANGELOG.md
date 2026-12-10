@@ -15,6 +15,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Changed
 - Dependencies - Updated Credfeto.ChangeLog to 1.10.222.3169
 - Dependencies - Updated FunFair.BuildCheck to 474.2.23.3058
+- Dependencies - Updated FunFair.BuildVersion to 6.2.20.2615
 ### Deprecated
 ### Removed
 ### Deployment Changes
