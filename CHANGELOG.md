@@ -13,6 +13,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Added
 ### Fixed
 ### Changed
+- Tracking hash generator: removed duplicate *.csproj mask and walk the tree once - #221
 ### Deprecated
 ### Removed
 ### Deployment Changes
