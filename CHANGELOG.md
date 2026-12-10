@@ -12,13 +12,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Security
 ### Added
 ### Fixed
-- Generated dependabot, labels and partial files always use LF line endings - #246
 ### Changed
-- Git.Tests build test repositories in-process via LibGit2Sharp (about 2x faster) - #411
-- CleanUp benchmark tests use a short smoke run (1 warmup, 3 iterations) - #411
-- Dependencies - Updated Credfeto.Enumeration to 1.2.173.2738
-- Dependencies - Updated Microsoft.VisualStudio.Threading.Analyzers to 18.13.4
-- Dependencies - Updated Credfeto.Extensions.Linq to 1.0.179.2387
 ### Deprecated
 ### Removed
 ### Deployment Changes
@@ -26,6 +20,16 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 <!--
 Releases that have at least been deployed to staging, BUT NOT necessarily released to live.  Changes should be moved from [Unreleased] into here as they are merged into the appropriate release branch
 -->
+
+## [1.5.50] - 2026-12-10
+### Fixed
+- Generated dependabot, labels and partial files always use LF line endings - #246
+### Changed
+- Git.Tests build test repositories in-process via LibGit2Sharp (about 2x faster) - #411
+- CleanUp benchmark tests use a short smoke run (1 warmup, 3 iterations) - #411
+- Dependencies - Updated Credfeto.Enumeration to 1.2.173.2738
+- Dependencies - Updated Microsoft.VisualStudio.Threading.Analyzers to 18.13.4
+- Dependencies - Updated Credfeto.Extensions.Linq to 1.0.179.2387
 
 ## [1.5.49] - 2026-12-09
 ### Fixed
