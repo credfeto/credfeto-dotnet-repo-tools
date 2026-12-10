@@ -14,6 +14,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Fixed
 ### Changed
 - Dependencies - Updated Credfeto.Version.Information.Generator to 1.0.156.2005
+- Dependencies - Updated Meziantou.Analyzer to 3.0.347
 ### Deprecated
 ### Removed
 ### Deployment Changes
