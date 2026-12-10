@@ -119,6 +119,23 @@ public sealed class GitRepositoryFactoryTests : LoggingFolderCleanupTestBase
     }
 
     [Fact]
+    public async Task OpenOrCloneAsync_WithHttpsUrlAndCancelledToken_ThrowsOperationCanceledAsync()
+    {
+        using CancellationTokenSource cts = new();
+        await cts.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            this
+                ._gitRepositoryFactory.OpenOrCloneAsync(
+                    workDir: this.TempFolder,
+                    repoUrl: "https://example.invalid/owner/repo.git",
+                    cancellationToken: cts.Token
+                )
+                .AsTask()
+        );
+    }
+
+    [Fact]
     public async Task OpenOrCloneAsync_WithExistingDirectoryWithoutRepository_ReClonesAsync()
     {
         string sourceRepoPath = Path.Combine(this.TempFolder, "source-repo");
