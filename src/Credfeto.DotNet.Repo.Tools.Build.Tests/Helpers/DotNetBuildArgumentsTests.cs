@@ -45,9 +45,8 @@ public sealed class DotNetBuildArgumentsTests : TestBase
     {
         IReadOnlyList<string> arguments = DotNetBuildArguments.Test();
 
-        Assert.DoesNotContain(
-            collection: arguments,
-            filter: argument => argument.Contains(value: '"', comparisonType: StringComparison.Ordinal)
+        Assert.DoesNotContain(collection: arguments, filter: argument =>
+            argument.Contains(value: '"', comparisonType: StringComparison.Ordinal)
         );
 
         int index = IndexOf(arguments: arguments, value: "--filter-not-namespace");
@@ -70,9 +69,8 @@ public sealed class DotNetBuildArgumentsTests : TestBase
     {
         IReadOnlyList<string> arguments = DotNetBuildArguments.Publish(framework: null, preRelease: false);
 
-        Assert.DoesNotContain(
-            collection: arguments,
-            filter: argument => argument.StartsWith(value: "--framework:", comparisonType: StringComparison.Ordinal)
+        Assert.DoesNotContain(collection: arguments, filter: argument =>
+            argument.StartsWith(value: "--framework:", comparisonType: StringComparison.Ordinal)
         );
     }
 

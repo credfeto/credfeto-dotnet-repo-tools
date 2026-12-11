@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using FunFair.Test.Common;
 using Xunit;
 
