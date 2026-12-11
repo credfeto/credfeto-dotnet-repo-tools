@@ -134,7 +134,10 @@ public static class RepoContextExtensions
     )
     {
         // Sort order: file system enumeration order
-        IReadOnlyList<string> dirs = [.. repoContext.GetDependabotDirectories("package.json")];
+        IReadOnlyList<string> dirs =
+        [
+            .. repoContext.GetFiles("package.json").ToDependabotDirectories(repoContext.WorkingDirectory.Length),
+        ];
 
         return HasAnyDirectories(dirs: dirs, directories: out directories);
     }
@@ -154,11 +157,6 @@ public static class RepoContextExtensions
         ];
 
         return HasAnyDirectories(dirs: dirs, directories: out directories);
-    }
-
-    private static IEnumerable<string> GetDependabotDirectories(this in RepoContext repoContext, string fileName)
-    {
-        return repoContext.GetFiles(fileName).ToDependabotDirectories(repoContext.WorkingDirectory.Length);
     }
 
     private static IEnumerable<string> ToDependabotDirectories(
