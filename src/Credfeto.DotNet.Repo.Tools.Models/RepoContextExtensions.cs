@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
@@ -13,11 +12,6 @@ public static class RepoContextExtensions
 {
     private const string TEMPLATE_REPO_SUFFIX = "-template";
     private const string GIT_SUFFIX = ".git";
-
-    // Sort order: alphabetical, ascending, case-insensitive
-    private static readonly FrozenSet<string>.AlternateLookup<ReadOnlySpan<char>> GlobalJsonIgnoredFolders = FrozenSet
-        .Create(StringComparer.Ordinal, ".git", "bin", "node_modules", "obj")
-        .GetAlternateLookup<ReadOnlySpan<char>>();
 
     private static readonly EnumerationOptions AllDirectoriesOptions = new()
     {
@@ -179,7 +173,9 @@ public static class RepoContextExtensions
             options: AllDirectoriesOptions
         )
         {
-            ShouldRecursePredicate = static (ref entry) => !GlobalJsonIgnoredFolders.Contains(entry.FileName),
+            // Sort order: alphabetical, ascending, case-insensitive
+            ShouldRecursePredicate = static (ref entry) =>
+                entry.FileName is not (".git" or "bin" or "node_modules" or "obj"),
             ShouldIncludePredicate = (ref entry) =>
                 !entry.IsDirectory && entry.FileName.Equals(other: fileName, comparisonType: StringComparison.Ordinal),
         };
