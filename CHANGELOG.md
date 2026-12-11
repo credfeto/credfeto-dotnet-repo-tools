@@ -14,6 +14,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Fixed
 ### Changed
 - Git and dotnet are run from resolved absolute paths, so PATH lookups cannot redirect them (#274)
+- Dependencies - Updated FunFair.BuildVersion to 6.2.21.2636
 ### Deprecated
 ### Removed
 ### Deployment Changes
