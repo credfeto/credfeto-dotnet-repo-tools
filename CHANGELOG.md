@@ -13,6 +13,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Added
 ### Fixed
 ### Changed
+- Resolve absolute paths for git and dotnet executables instead of suppressing S4036 (#274)
 ### Deprecated
 ### Removed
 ### Deployment Changes
