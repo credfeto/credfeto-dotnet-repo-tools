@@ -123,25 +123,9 @@ public static class RepoContextExtensions
         [NotNullWhen(true)] out IReadOnlyList<string>? directories
     )
     {
-        IReadOnlyList<string> dirs =
-        [
-            .. repoContext
-                .GetFiles("package.json")
-                .GetDirectoriesOfFiles()
-                .WithoutPrefix(repoContext.WorkingDirectory.Length)
-                .Select(NormalizeDependabotDirectory),
-        ];
+        IReadOnlyList<string> dirs = [.. repoContext.GetDependabotDirectories("package.json")];
 
-        if (dirs is [])
-        {
-            directories = null;
-
-            return false;
-        }
-
-        directories = dirs;
-
-        return true;
+        return HasAnyDirectories(dirs: dirs, directories: out directories);
     }
 
     public static bool HasGlobalJson(
@@ -152,14 +136,28 @@ public static class RepoContextExtensions
         IReadOnlyList<string> dirs =
         [
             .. repoContext
-                .GetFiles("global.json")
-                .GetDirectoriesOfFiles()
-                .WithoutPrefix(repoContext.WorkingDirectory.Length)
-                .Select(NormalizeDependabotDirectory)
+                .GetDependabotDirectories("global.json")
                 .Where(IsOutsideGlobalJsonIgnoredFolders)
                 .Order(StringComparer.Ordinal),
         ];
 
+        return HasAnyDirectories(dirs: dirs, directories: out directories);
+    }
+
+    private static IEnumerable<string> GetDependabotDirectories(this in RepoContext repoContext, string fileName)
+    {
+        return repoContext
+            .GetFiles(fileName)
+            .GetDirectoriesOfFiles()
+            .WithoutPrefix(repoContext.WorkingDirectory.Length)
+            .Select(NormalizeDependabotDirectory);
+    }
+
+    private static bool HasAnyDirectories(
+        IReadOnlyList<string> dirs,
+        [NotNullWhen(true)] out IReadOnlyList<string>? directories
+    )
+    {
         if (dirs is [])
         {
             directories = null;
