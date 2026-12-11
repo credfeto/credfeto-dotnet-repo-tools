@@ -287,9 +287,15 @@ public sealed class RepoContextExtensionsTests : LoggingFolderCleanupTestBase
     }
 
     [Theory]
+    [InlineData(".claude/worktrees/x/src")]
     [InlineData(".git")]
+    [InlineData(".idea")]
+    [InlineData(".vs")]
+    [InlineData("Bin")]
     [InlineData("bin")]
+    [InlineData("NODE_MODULES")]
     [InlineData("node_modules")]
+    [InlineData("Obj")]
     [InlineData("obj")]
     public async Task HasGlobalJsonIgnoresGlobalJsonUnderIgnoredFoldersAsync(string ignoredFolder)
     {
@@ -309,6 +315,7 @@ public sealed class RepoContextExtensionsTests : LoggingFolderCleanupTestBase
     {
         await this.CreateGlobalJsonAsync("binaries");
         await this.CreateGlobalJsonAsync("objects");
+        await this.CreateGlobalJsonAsync("Tools.Build");
 
         RepoContext context = this.CreateContext();
 
@@ -316,7 +323,25 @@ public sealed class RepoContextExtensionsTests : LoggingFolderCleanupTestBase
 
         Assert.True(condition: result, userMessage: "Should have global.json");
         // Sort order: ordinal, as returned by HasGlobalJson
-        IReadOnlyList<string> expected = ["/binaries", "/objects"];
+        IReadOnlyList<string> expected = ["/Tools.Build", "/binaries", "/objects"];
+        Assert.Equal(expected: expected, actual: directories);
+    }
+
+    [Fact]
+    public async Task HasGlobalJsonReturnsOnlyRealDirectoriesWhenIgnoredFoldersAlsoHoldGlobalJson()
+    {
+        await this.CreateGlobalJsonAsync("src");
+        await this.CreateGlobalJsonAsync(".vs");
+        await this.CreateGlobalJsonAsync(Path.Combine(path1: ".claude", path2: "worktrees", path3: "x", path4: "src"));
+        await this.CreateGlobalJsonAsync("Bin");
+
+        RepoContext context = this.CreateContext();
+
+        bool result = context.HasGlobalJson(out IReadOnlyList<string>? directories);
+
+        Assert.True(condition: result, userMessage: "Should have global.json");
+        // Sort order: ordinal, as returned by HasGlobalJson
+        IReadOnlyList<string> expected = ["/src"];
         Assert.Equal(expected: expected, actual: directories);
     }
 }
