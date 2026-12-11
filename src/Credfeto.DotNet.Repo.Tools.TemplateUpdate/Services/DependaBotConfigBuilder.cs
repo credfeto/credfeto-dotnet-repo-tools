@@ -128,12 +128,10 @@ public sealed class DependaBotConfigBuilder : IDependaBotConfigBuilder
         IReadOnlyList<PackageUpdate> packages
     )
     {
-        if (!repoContext.HasGlobalJson(out IReadOnlyList<string>? directories))
-        {
-            this.AddNuGetSection(config: config, directory: RootDirectory, packages: packages);
-
-            return;
-        }
+        // Sort order: as returned by HasGlobalJson, or the root directory alone when there is no global.json
+        IReadOnlyList<string> directories = repoContext.HasGlobalJson(out IReadOnlyList<string>? globalJsonDirectories)
+            ? globalJsonDirectories
+            : [RootDirectory];
 
         foreach (string directory in directories)
         {

@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using System.IO.Enumeration;
 using System.Linq;
 using Credfeto.Extensions.Linq;
 
@@ -13,7 +15,15 @@ public static class RepoContextExtensions
     private const string GIT_SUFFIX = ".git";
 
     // Sort order: alphabetical, ascending, case-insensitive
-    private static readonly IReadOnlyList<string> GlobalJsonIgnoredFolders = [".git", "bin", "node_modules", "obj"];
+    private static readonly FrozenSet<string>.AlternateLookup<ReadOnlySpan<char>> GlobalJsonIgnoredFolders = FrozenSet
+        .Create(StringComparer.Ordinal, ".git", "bin", "node_modules", "obj")
+        .GetAlternateLookup<ReadOnlySpan<char>>();
+
+    private static readonly EnumerationOptions AllDirectoriesOptions = new()
+    {
+        RecurseSubdirectories = true,
+        AttributesToSkip = default,
+    };
 
     public static bool IsTemplateRepo(this in RepoContext repoContext)
     {
@@ -138,8 +148,8 @@ public static class RepoContextExtensions
         IReadOnlyList<string> dirs =
         [
             .. repoContext
-                .GetDependabotDirectories("global.json")
-                .Where(IsOutsideGlobalJsonIgnoredFolders)
+                .GetFilesOutsideGlobalJsonIgnoredFolders("global.json")
+                .ToDependabotDirectories(repoContext.WorkingDirectory.Length)
                 .Order(StringComparer.Ordinal),
         ];
 
@@ -148,11 +158,33 @@ public static class RepoContextExtensions
 
     private static IEnumerable<string> GetDependabotDirectories(this in RepoContext repoContext, string fileName)
     {
-        return repoContext
-            .GetFiles(fileName)
-            .GetDirectoriesOfFiles()
-            .WithoutPrefix(repoContext.WorkingDirectory.Length)
-            .Select(NormalizeDependabotDirectory);
+        return repoContext.GetFiles(fileName).ToDependabotDirectories(repoContext.WorkingDirectory.Length);
+    }
+
+    private static IEnumerable<string> ToDependabotDirectories(
+        this IEnumerable<string> files,
+        int workingDirectoryLength
+    )
+    {
+        return files.GetDirectoriesOfFiles().WithoutPrefix(workingDirectoryLength).Select(NormalizeDependabotDirectory);
+    }
+
+    private static IEnumerable<string> GetFilesOutsideGlobalJsonIgnoredFolders(
+        this in RepoContext repoContext,
+        string fileName
+    )
+    {
+        // Prune ignored folders while walking rather than filtering afterwards, so node_modules, bin, obj and .git are never read
+        return new FileSystemEnumerable<string>(
+            directory: repoContext.WorkingDirectory,
+            transform: static (ref entry) => entry.ToSpecifiedFullPath(),
+            options: AllDirectoriesOptions
+        )
+        {
+            ShouldRecursePredicate = static (ref entry) => !GlobalJsonIgnoredFolders.Contains(entry.FileName),
+            ShouldIncludePredicate = (ref entry) =>
+                !entry.IsDirectory && entry.FileName.Equals(other: fileName, comparisonType: StringComparison.Ordinal),
+        };
     }
 
     private static bool HasAnyDirectories(
@@ -170,12 +202,5 @@ public static class RepoContextExtensions
         directories = dirs;
 
         return true;
-    }
-
-    private static bool IsOutsideGlobalJsonIgnoredFolders(string dependabotDirectory)
-    {
-        return !dependabotDirectory
-            .Split(separator: '/', options: StringSplitOptions.RemoveEmptyEntries)
-            .Any(segment => GlobalJsonIgnoredFolders.Contains(value: segment, comparer: StringComparer.Ordinal));
     }
 }
