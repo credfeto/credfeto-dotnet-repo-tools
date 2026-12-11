@@ -57,6 +57,19 @@ public sealed class SourceTreeTests : LoggingFolderCleanupTestBase
     }
 
     [Fact]
+    public async Task EnumerateFilesShouldSkipGitBinAndObjFoldersIgnoringCaseAsync()
+    {
+        string included = await this.CreateFileAsync("src", "Foo.cs");
+        await this.CreateFileAsync(".GIT", "objects", "Foo.cs");
+        await this.CreateFileAsync("Bin", "Debug", "Foo.cs");
+        await this.CreateFileAsync("src", "OBJ", "Debug", "Foo.cs");
+
+        IReadOnlyList<string> files = this.Enumerate("*.cs");
+
+        Assert.Equal(expected: [included], actual: files);
+    }
+
+    [Fact]
     public async Task EnumerateFilesShouldReturnOnlyFilesMatchingAnyPatternAsync()
     {
         string project = await this.CreateFileAsync("src", "Foo.csproj");
