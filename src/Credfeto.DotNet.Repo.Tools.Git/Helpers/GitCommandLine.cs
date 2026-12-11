@@ -1,7 +1,6 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -24,11 +23,6 @@ public static class GitCommandLine
         "GIT_ALTERNATE_OBJECT_DIRECTORIES",
     ];
 
-    [SuppressMessage(
-        category: "SonarAnalyzer.CSharp",
-        checkId: "S4036: Use an absolute path for this command",
-        Justification = "Relies on git being resolved via PATH"
-    )]
     public static ValueTask<(string[] Output, int ExitCode)> ExecAsync(
         string clonePath,
         string repoPath,
@@ -40,7 +34,7 @@ public static class GitCommandLine
 
         ProcessStartInfo psi = new()
         {
-            FileName = "git",
+            FileName = ExecutableResolver.Resolve("git"),
             WorkingDirectory = repoPath,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
