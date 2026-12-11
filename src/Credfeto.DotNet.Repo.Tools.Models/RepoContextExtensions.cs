@@ -12,6 +12,9 @@ public static class RepoContextExtensions
     private const string TEMPLATE_REPO_SUFFIX = "-template";
     private const string GIT_SUFFIX = ".git";
 
+    // Sort order: alphabetical, ascending, case-insensitive
+    private static readonly IReadOnlyList<string> GlobalJsonIgnoredFolders = [".git", "bin", "node_modules", "obj"];
+
     public static bool IsTemplateRepo(this in RepoContext repoContext)
     {
         ReadOnlySpan<char> repoName = repoContext.ClonePath.AsSpan().TrimEnd('/');
@@ -139,5 +142,40 @@ public static class RepoContextExtensions
         directories = dirs;
 
         return true;
+    }
+
+    public static bool HasGlobalJson(
+        this in RepoContext repoContext,
+        [NotNullWhen(true)] out IReadOnlyList<string>? directories
+    )
+    {
+        IReadOnlyList<string> dirs =
+        [
+            .. repoContext
+                .GetFiles("global.json")
+                .GetDirectoriesOfFiles()
+                .WithoutPrefix(repoContext.WorkingDirectory.Length)
+                .Select(NormalizeDependabotDirectory)
+                .Where(IsOutsideGlobalJsonIgnoredFolders)
+                .Order(StringComparer.Ordinal),
+        ];
+
+        if (dirs is [])
+        {
+            directories = null;
+
+            return false;
+        }
+
+        directories = dirs;
+
+        return true;
+    }
+
+    private static bool IsOutsideGlobalJsonIgnoredFolders(string dependabotDirectory)
+    {
+        return !dependabotDirectory
+            .Split(separator: '/', options: StringSplitOptions.RemoveEmptyEntries)
+            .Any(segment => GlobalJsonIgnoredFolders.Contains(value: segment, comparer: StringComparer.Ordinal));
     }
 }

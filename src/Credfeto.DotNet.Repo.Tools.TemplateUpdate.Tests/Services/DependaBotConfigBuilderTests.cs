@@ -247,12 +247,12 @@ public sealed class DependaBotConfigBuilderTests : LoggingTestBase, IDisposable
         return string.Join(separator: LineFeed, values: lines) + LineFeed;
     }
 
-    private static IEnumerable<string> EcosystemBlock(string ecoSystem, string packageTypeLabel)
+    private static IEnumerable<string> EcosystemBlock(string ecoSystem, string packageTypeLabel, string directory = "/")
     {
         return
         [
             $"  - package-ecosystem: {ecoSystem}",
-            "    directory: \"/\"",
+            $"    directory: \"{directory}\"",
             "    schedule:",
             "      interval: daily",
             "      time: \"03:00\"",
@@ -269,6 +269,135 @@ public sealed class DependaBotConfigBuilderTests : LoggingTestBase, IDisposable
             "    allow:",
             "      - dependency-type: all",
         ];
+    }
+
+    [Fact]
+    public async Task WithGlobalJsonInSrcGeneratesNuGetSectionForSrc()
+    {
+        await this.CreateGlobalJsonAsync("src");
+
+        string result = await this.BuildDotNetConfigAsync();
+
+        Assert.Equal(expected: NuGetExpectedDocument("/src"), actual: result, comparer: StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public async Task WithGlobalJsonInSrcAndToolsGeneratesNuGetSectionForEachInOrder()
+    {
+        await this.CreateGlobalJsonAsync("tools");
+        await this.CreateGlobalJsonAsync("src");
+
+        string result = await this.BuildDotNetConfigAsync();
+
+        Assert.Equal(
+            expected: NuGetExpectedDocument("/src", "/tools"),
+            actual: result,
+            comparer: StringComparer.Ordinal
+        );
+    }
+
+    [Fact]
+    public async Task WithGlobalJsonInRootAndSrcGeneratesNuGetSectionForEach()
+    {
+        await this.CreateGlobalJsonAsync("src");
+        await this.CreateGlobalJsonAsync(string.Empty);
+
+        string result = await this.BuildDotNetConfigAsync();
+
+        Assert.Equal(expected: NuGetExpectedDocument("/", "/src"), actual: result, comparer: StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public async Task WithGlobalJsonInRootOnlyGeneratesRootNuGetSection()
+    {
+        await this.CreateGlobalJsonAsync(string.Empty);
+
+        string result = await this.BuildDotNetConfigAsync();
+
+        Assert.Equal(expected: NuGetExpectedDocument("/"), actual: result, comparer: StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public async Task WithNoGlobalJsonGeneratesRootNuGetSection()
+    {
+        string result = await this.BuildDotNetConfigAsync();
+
+        Assert.Equal(expected: NuGetExpectedDocument("/"), actual: result, comparer: StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public async Task WithGlobalJsonUnderBuildOutputOrDependencyFoldersIgnoresThem()
+    {
+        await this.CreateGlobalJsonAsync("src");
+        await this.CreateGlobalJsonAsync(Path.Combine(path1: "src", path2: "bin"));
+        await this.CreateGlobalJsonAsync(Path.Combine(path1: "src", path2: "obj"));
+        await this.CreateGlobalJsonAsync(Path.Combine(path1: "node_modules", path2: "some-package"));
+
+        string result = await this.BuildDotNetConfigAsync();
+
+        Assert.Equal(expected: NuGetExpectedDocument("/src"), actual: result, comparer: StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public async Task WithGlobalJsonOnlyUnderIgnoredFoldersGeneratesRootNuGetSection()
+    {
+        await this.CreateGlobalJsonAsync(Path.Combine(path1: "src", path2: "bin"));
+
+        string result = await this.BuildDotNetConfigAsync();
+
+        Assert.Equal(expected: NuGetExpectedDocument("/"), actual: result, comparer: StringComparer.Ordinal);
+    }
+
+    private Task CreateGlobalJsonAsync(string relativeDirectory)
+    {
+        string directory = Path.Combine(path1: this._tempFolder, path2: relativeDirectory);
+        Directory.CreateDirectory(directory);
+
+        return File.WriteAllTextAsync(
+            path: Path.Combine(path1: directory, path2: "global.json"),
+            contents: "{}",
+            cancellationToken: this.CancellationToken()
+        );
+    }
+
+    private async Task<string> BuildDotNetConfigAsync()
+    {
+        IGitRepository repository = this.CreateRepository();
+        RepoContext repoContext = new(Repository: repository, ChangeLogFileName: "CHANGELOG.md");
+
+        string result = await this._dependaBotConfigBuilder.BuildDependabotConfigAsync(
+            repoContext: repoContext,
+            templateFolder: this._tempFolder,
+            dotNetFiles: DotNetFilesWithSolutionsAndProjects(),
+            packages: [ExactPackage("FunFair.Test.Common"), WildcardPackage("Meziantou")],
+            cancellationToken: this.CancellationToken()
+        );
+
+        this.Output.WriteLine(result);
+
+        return result;
+    }
+
+    private static string NuGetExpectedDocument(params IReadOnlyList<string> directories)
+    {
+        List<string> lines = [.. HeaderLines];
+
+        foreach (string directory in directories)
+        {
+            if (lines.Count != HeaderLines.Count)
+            {
+                lines.Add("");
+            }
+
+            lines.AddRange(EcosystemBlock(ecoSystem: "nuget", packageTypeLabel: "nuget", directory: directory));
+            lines.AddRange([
+                "    ignore:",
+                "      - dependency-name: \"FunFair.Test.Common\"",
+                "      - dependency-name: \"Meziantou.*\"",
+            ]);
+        }
+
+        return string.Join(separator: LineFeed, values: lines) + LineFeed;
     }
 
     [Fact]

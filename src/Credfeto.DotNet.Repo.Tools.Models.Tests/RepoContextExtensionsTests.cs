@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading.Tasks;
 using Credfeto.DotNet.Repo.Tools.Git.Interfaces;
 using FunFair.Test.Common;
 using NSubstitute;
@@ -223,5 +224,96 @@ public sealed class RepoContextExtensionsTests : LoggingFolderCleanupTestBase
             collection: directories,
             comparer: StringComparer.Ordinal
         );
+    }
+
+    private Task CreateGlobalJsonAsync(string relativeDirectory)
+    {
+        string directory = Path.Combine(path1: this.TempFolder, path2: relativeDirectory);
+        Directory.CreateDirectory(directory);
+
+        return File.WriteAllTextAsync(
+            path: Path.Combine(path1: directory, path2: "global.json"),
+            contents: "{}",
+            cancellationToken: this.CancellationToken()
+        );
+    }
+
+    [Fact]
+    public void HasGlobalJsonReturnsFalseWhenNoGlobalJsonPresent()
+    {
+        RepoContext context = this.CreateContext();
+
+        bool result = context.HasGlobalJson(out IReadOnlyList<string>? directories);
+
+        Assert.False(condition: result, userMessage: "Should not have global.json");
+        Assert.Null(directories);
+    }
+
+    [Fact]
+    public async Task HasGlobalJsonReturnsRootDirectoryWhenGlobalJsonAtRoot()
+    {
+        await this.CreateGlobalJsonAsync(string.Empty);
+
+        RepoContext context = this.CreateContext();
+
+        bool result = context.HasGlobalJson(out IReadOnlyList<string>? directories);
+
+        Assert.True(condition: result, userMessage: "Should have global.json");
+        IReadOnlyList<string> expected = ["/"];
+        Assert.Equal(expected: expected, actual: directories);
+    }
+
+    [Fact]
+    public async Task HasGlobalJsonReturnsNestedDirectoriesSortedOrdinally()
+    {
+        await this.CreateGlobalJsonAsync("tools");
+        await this.CreateGlobalJsonAsync("alpha");
+        await this.CreateGlobalJsonAsync(Path.Combine(path1: "src", path2: "Nested"));
+        await this.CreateGlobalJsonAsync("Zeta");
+        await this.CreateGlobalJsonAsync("mid");
+        await this.CreateGlobalJsonAsync("src");
+        await this.CreateGlobalJsonAsync("Beta");
+        await this.CreateGlobalJsonAsync(string.Empty);
+
+        RepoContext context = this.CreateContext();
+
+        bool result = context.HasGlobalJson(out IReadOnlyList<string>? directories);
+
+        Assert.True(condition: result, userMessage: "Should have global.json");
+        IReadOnlyList<string> expected = ["/", "/Beta", "/Zeta", "/alpha", "/mid", "/src", "/src/Nested", "/tools"];
+        Assert.Equal(expected: expected, actual: directories);
+    }
+
+    [Theory]
+    [InlineData(".git")]
+    [InlineData("bin")]
+    [InlineData("node_modules")]
+    [InlineData("obj")]
+    public async Task HasGlobalJsonIgnoresGlobalJsonUnderIgnoredFoldersAsync(string ignoredFolder)
+    {
+        await this.CreateGlobalJsonAsync(ignoredFolder);
+        await this.CreateGlobalJsonAsync(Path.Combine(path1: "src", path2: ignoredFolder, path3: "Debug"));
+
+        RepoContext context = this.CreateContext();
+
+        bool result = context.HasGlobalJson(out IReadOnlyList<string>? directories);
+
+        Assert.False(condition: result, userMessage: "Should ignore global.json under " + ignoredFolder);
+        Assert.Null(directories);
+    }
+
+    [Fact]
+    public async Task HasGlobalJsonIncludesFoldersWhoseNamesOnlyContainIgnoredFolderNames()
+    {
+        await this.CreateGlobalJsonAsync("binaries");
+        await this.CreateGlobalJsonAsync("objects");
+
+        RepoContext context = this.CreateContext();
+
+        bool result = context.HasGlobalJson(out IReadOnlyList<string>? directories);
+
+        Assert.True(condition: result, userMessage: "Should have global.json");
+        IReadOnlyList<string> expected = ["/binaries", "/objects"];
+        Assert.Equal(expected: expected, actual: directories);
     }
 }
