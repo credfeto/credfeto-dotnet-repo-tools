@@ -13,11 +13,6 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Added
 ### Fixed
 ### Changed
-- Dependencies - Updated Credfeto.ChangeLog to 1.10.222.3169
-- Dependencies - Updated FunFair.BuildCheck to 474.2.23.3058
-- Dependencies - Updated FunFair.BuildVersion to 6.2.20.2615
-- Dependencies - Updated FunFair.CodeAnalysis to 7.2.33.2891
-- Dependencies - Updated Meziantou.Analyzer to 3.0.353
 ### Deprecated
 ### Removed
 ### Deployment Changes
@@ -25,6 +20,14 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 <!--
 Releases that have at least been deployed to staging, BUT NOT necessarily released to live.  Changes should be moved from [Unreleased] into here as they are merged into the appropriate release branch
 -->
+
+## [1.5.52] - 2026-12-11
+### Changed
+- Dependencies - Updated Credfeto.ChangeLog to 1.10.222.3169
+- Dependencies - Updated FunFair.BuildCheck to 474.2.23.3058
+- Dependencies - Updated FunFair.BuildVersion to 6.2.20.2615
+- Dependencies - Updated FunFair.CodeAnalysis to 7.2.33.2891
+- Dependencies - Updated Meziantou.Analyzer to 3.0.353
 
 ## [1.5.51] - 2026-12-10
 ### Added
