@@ -22,11 +22,19 @@ public static class SourceTree
             options: RecursiveOptions
         )
         {
-            // Sort order: alphabetical, ascending, case-insensitive
-            ShouldRecursePredicate = static (ref entry) => entry.FileName is not (".git" or "bin" or "obj"),
+            ShouldRecursePredicate = static (ref entry) => !IsExcludedFolder(entry.FileName),
             ShouldIncludePredicate = (ref entry) =>
                 !entry.IsDirectory && MatchesAny(searchPatterns: searchPatterns, fileName: entry.FileName),
         };
+    }
+
+    private static bool IsExcludedFolder(in ReadOnlySpan<char> folderName)
+    {
+        // Matched case-insensitively so Bin and Obj from case-insensitive tooling are pruned too
+        // Sort order: alphabetical, ascending, case-insensitive
+        return folderName.Equals(other: ".git", comparisonType: StringComparison.OrdinalIgnoreCase)
+            || folderName.Equals(other: "bin", comparisonType: StringComparison.OrdinalIgnoreCase)
+            || folderName.Equals(other: "obj", comparisonType: StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool MatchesAny(IReadOnlyList<string> searchPatterns, ReadOnlySpan<char> fileName)
