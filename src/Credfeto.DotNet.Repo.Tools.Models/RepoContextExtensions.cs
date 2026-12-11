@@ -123,6 +123,7 @@ public static class RepoContextExtensions
         [NotNullWhen(true)] out IReadOnlyList<string>? directories
     )
     {
+        // Sort order: file system enumeration order
         IReadOnlyList<string> dirs = [.. repoContext.GetDependabotDirectories("package.json")];
 
         return HasAnyDirectories(dirs: dirs, directories: out directories);
@@ -133,6 +134,7 @@ public static class RepoContextExtensions
         [NotNullWhen(true)] out IReadOnlyList<string>? directories
     )
     {
+        // Sort order: ordinal by Dependabot directory
         IReadOnlyList<string> dirs =
         [
             .. repoContext
