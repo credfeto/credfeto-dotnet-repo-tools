@@ -74,9 +74,8 @@ public sealed class GitCommandLineTests : LoggingFolderCleanupTestBase
         );
 
         Assert.NotEqual(expected: 0, actual: exitCode);
-        Assert.Contains(
-            output,
-            line => line.Contains(value: "not a git repository", comparisonType: StringComparison.OrdinalIgnoreCase)
+        Assert.Contains(output, line =>
+            line.Contains(value: "not a git repository", comparisonType: StringComparison.OrdinalIgnoreCase)
         );
     }
 

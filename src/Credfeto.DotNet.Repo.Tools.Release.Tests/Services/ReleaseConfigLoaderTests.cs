@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Net;
@@ -50,43 +50,36 @@ public sealed class ReleaseConfigLoaderTests : LoggingFolderCleanupTestBase
         Assert.Equal(expected: 8, actual: config.InactivityHoursBeforeAutoRelease);
 
         Assert.NotEmpty(config.NeverRelease);
-        Assert.Contains(
-            collection: config.NeverRelease,
-            filter: match => IsMatch(match: match, repo: "template", matchType: MatchType.CONTAINS, include: true)
+        Assert.Contains(collection: config.NeverRelease, filter: match =>
+            IsMatch(match: match, repo: "template", matchType: MatchType.CONTAINS, include: true)
         );
-        Assert.Contains(
-            collection: config.NeverRelease,
-            filter: match =>
-                IsMatch(
-                    match: match,
-                    repo: "git@github.com:example/never-release.git",
-                    matchType: MatchType.EXACT,
-                    include: true
-                )
+        Assert.Contains(collection: config.NeverRelease, filter: match =>
+            IsMatch(
+                match: match,
+                repo: "git@github.com:example/never-release.git",
+                matchType: MatchType.EXACT,
+                include: true
+            )
         );
 
         Assert.NotEmpty(config.AlwaysMatch);
 
-        Assert.Contains(
-            collection: config.AlwaysMatch,
-            filter: match =>
-                IsMatch(
-                    match: match,
-                    repo: "git@github.com:example/always-match.git",
-                    matchType: MatchType.EXACT,
-                    include: false
-                )
+        Assert.Contains(collection: config.AlwaysMatch, filter: match =>
+            IsMatch(
+                match: match,
+                repo: "git@github.com:example/always-match.git",
+                matchType: MatchType.EXACT,
+                include: false
+            )
         );
-        Assert.Contains(
-            collection: config.AlwaysMatch,
-            filter: match => IsMatch(match: match, repo: "code-analysis", matchType: MatchType.CONTAINS, include: true)
+        Assert.Contains(collection: config.AlwaysMatch, filter: match =>
+            IsMatch(match: match, repo: "code-analysis", matchType: MatchType.CONTAINS, include: true)
         );
 
         Assert.NotEmpty(config.AllowedAutoUpgrade);
 
-        Assert.Contains(
-            collection: config.AllowedAutoUpgrade,
-            filter: match => IsMatch(match: match, repo: "template", matchType: MatchType.CONTAINS, include: false)
+        Assert.Contains(collection: config.AllowedAutoUpgrade, filter: match =>
+            IsMatch(match: match, repo: "template", matchType: MatchType.CONTAINS, include: false)
         );
     }
 
