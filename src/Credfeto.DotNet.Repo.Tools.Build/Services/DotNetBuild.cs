@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
@@ -372,43 +371,14 @@ public sealed class DotNetBuild : IDotNetBuild
         }
     }
 
-    [SuppressMessage(
-        category: "SonarAnalyzer.CSharp",
-        checkId: "S4036: Use an absolute path for this command",
-        Justification = "Relies on dotnet being resolved via PATH"
-    )]
     private static ValueTask<(string[] Output, int ExitCode)> ExecAsync(
         in BuildContext buildContext,
         IReadOnlyList<string> arguments,
         CancellationToken cancellationToken
     )
     {
-        ProcessStartInfo psi = new()
-        {
-            FileName = "dotnet",
-            WorkingDirectory = buildContext.SourceDirectory,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            Environment =
-            {
-                ["DOTNET_NOLOGO"] = "true",
-                ["DOTNET_PRINT_TELEMETRY_MESSAGE"] = "0",
-                ["DOTNET_ReadyToRun"] = "0",
-                ["DOTNET_TC_QuickJitForLoops"] = "1",
-                ["DOTNET_TieredPGO"] = "1",
-                ["MSBUILDTERMINALLOGGER"] = "false",
-            },
-        };
-
-        foreach (string argument in arguments)
-        {
-            psi.ArgumentList.Add(argument);
-        }
-
         return ProcessRunner.ExecAsync(
-            psi: psi,
+            psi: DotNetProcessStartInfo.Create(workingDirectory: buildContext.SourceDirectory, arguments: arguments),
             failedToStartMessage: "Failed to start dotnet",
             cancellationToken: cancellationToken
         );
