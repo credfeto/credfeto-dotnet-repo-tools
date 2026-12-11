@@ -19,11 +19,11 @@ public static class ProjectSourceFiles
                     searchPattern: searchPattern,
                     searchOption: SearchOption.AllDirectories
                 )
-                .Where(file => !IsBuildOutput(projectFolder: projectFolder, file: file)),
+                .Where(file => !IsInIgnoredFolder(projectFolder: projectFolder, file: file)),
         ];
     }
 
-    public static bool IsBuildOutput(string projectFolder, string file)
+    public static bool IsInIgnoredFolder(string projectFolder, string file)
     {
         string? relativeFolder = Path.GetDirectoryName(Path.GetRelativePath(relativeTo: projectFolder, path: file));
 
@@ -34,12 +34,17 @@ public static class ProjectSourceFiles
 
         return relativeFolder
             .Split(separator: DirectorySeparators, options: StringSplitOptions.RemoveEmptyEntries)
-            .Any(IsBuildOutputFolderName);
+            .Any(IsIgnoredFolderName);
     }
 
-    private static bool IsBuildOutputFolderName(string folderName)
+    private static bool IsIgnoredFolderName(string folderName)
     {
-        return StringComparer.OrdinalIgnoreCase.Equals(x: folderName, y: "obj")
-            || StringComparer.OrdinalIgnoreCase.Equals(x: folderName, y: "bin");
+        // Dot-prefixed folders (.vs, .idea, .claude worktrees) are tooling or untracked copies of the source that the SDK
+        // never compiles, and build output folders are matched case-insensitively so Bin and Obj are skipped too
+        // Sort order: alphabetical, ascending, case-insensitive
+        return folderName is ['.', ..]
+            || StringComparer.OrdinalIgnoreCase.Equals(x: folderName, y: "bin")
+            || StringComparer.OrdinalIgnoreCase.Equals(x: folderName, y: "node_modules")
+            || StringComparer.OrdinalIgnoreCase.Equals(x: folderName, y: "obj");
     }
 }

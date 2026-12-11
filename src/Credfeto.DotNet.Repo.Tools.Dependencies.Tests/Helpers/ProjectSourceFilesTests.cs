@@ -31,13 +31,17 @@ public sealed class ProjectSourceFilesTests : TestBase, IDisposable
     [InlineData("bin")]
     [InlineData("OBJ")]
     [InlineData("Bin")]
-    public void IsBuildOutputShouldBeTrueForFileDirectlyInBuildOutputFolder(string folderName)
+    [InlineData("node_modules")]
+    [InlineData("Node_Modules")]
+    [InlineData(".vs")]
+    [InlineData(".claude")]
+    public void IsInIgnoredFolderShouldBeTrueForFileDirectlyInIgnoredFolder(string folderName)
     {
         string file = Path.Combine(this._projectFolder, folderName, "Generated.cs");
 
         Assert.True(
-            ProjectSourceFiles.IsBuildOutput(projectFolder: this._projectFolder, file: file),
-            userMessage: "File directly in a build output folder should be treated as build output"
+            ProjectSourceFiles.IsInIgnoredFolder(projectFolder: this._projectFolder, file: file),
+            userMessage: "File directly in an ignored folder should be treated as ignored"
         );
     }
 
@@ -46,13 +50,13 @@ public sealed class ProjectSourceFilesTests : TestBase, IDisposable
     [InlineData("bin", "Debug", "net10.0")]
     [InlineData("Sub", "obj", "Debug")]
     [InlineData("Sub", "Deeper", "bin")]
-    public void IsBuildOutputShouldBeTrueForFileNestedUnderBuildOutputFolder(string first, string second, string third)
+    public void IsInIgnoredFolderShouldBeTrueForFileNestedUnderIgnoredFolder(string first, string second, string third)
     {
         string file = Path.Combine(this._projectFolder, first, second, third, "Generated.cs");
 
         Assert.True(
-            ProjectSourceFiles.IsBuildOutput(projectFolder: this._projectFolder, file: file),
-            userMessage: "File nested under a build output folder should be treated as build output"
+            ProjectSourceFiles.IsInIgnoredFolder(projectFolder: this._projectFolder, file: file),
+            userMessage: "File nested under an ignored folder should be treated as ignored"
         );
     }
 
@@ -60,13 +64,13 @@ public sealed class ProjectSourceFilesTests : TestBase, IDisposable
     [InlineData("obj.cs")]
     [InlineData("bin.cs")]
     [InlineData("Program.cs")]
-    public void IsBuildOutputShouldBeFalseForFileInProjectRoot(string fileName)
+    public void IsInIgnoredFolderShouldBeFalseForFileInProjectRoot(string fileName)
     {
         string file = Path.Combine(this._projectFolder, fileName);
 
         Assert.False(
-            ProjectSourceFiles.IsBuildOutput(projectFolder: this._projectFolder, file: file),
-            userMessage: "File in the project root should not be treated as build output"
+            ProjectSourceFiles.IsInIgnoredFolder(projectFolder: this._projectFolder, file: file),
+            userMessage: "File in the project root should not be treated as ignored"
         );
     }
 
@@ -75,25 +79,27 @@ public sealed class ProjectSourceFilesTests : TestBase, IDisposable
     [InlineData("binary")]
     [InlineData("Services")]
     [InlineData("myobj")]
-    public void IsBuildOutputShouldBeFalseForFolderMerelyContainingBuildOutputName(string folderName)
+    [InlineData("my.folder")]
+    [InlineData("node_modules_backup")]
+    public void IsInIgnoredFolderShouldBeFalseForFolderMerelyContainingIgnoredName(string folderName)
     {
         string file = Path.Combine(this._projectFolder, folderName, "Code.cs");
 
         Assert.False(
-            ProjectSourceFiles.IsBuildOutput(projectFolder: this._projectFolder, file: file),
-            userMessage: "Folder whose name only contains obj or bin should not be treated as build output"
+            ProjectSourceFiles.IsInIgnoredFolder(projectFolder: this._projectFolder, file: file),
+            userMessage: "Folder whose name only contains an ignored folder name should not be treated as ignored"
         );
     }
 
     [Fact]
-    public void IsBuildOutputShouldIgnoreBuildOutputNamesAboveProjectFolder()
+    public void IsInIgnoredFolderShouldIgnoreIgnoredNamesAboveProjectFolder()
     {
         string projectFolder = Path.Combine(this._projectFolder, "bin", "obj", "Project");
         string file = Path.Combine(projectFolder, "Code.cs");
 
         Assert.False(
-            ProjectSourceFiles.IsBuildOutput(projectFolder: projectFolder, file: file),
-            userMessage: "Folders above the project folder should not affect the build output check"
+            ProjectSourceFiles.IsInIgnoredFolder(projectFolder: projectFolder, file: file),
+            userMessage: "Folders above the project folder should not affect the ignored folder check"
         );
     }
 
@@ -115,6 +121,22 @@ public sealed class ProjectSourceFilesTests : TestBase, IDisposable
         Assert.Equal(expected: 2, actual: files.Count);
         Assert.Contains(expected: program, collection: files, comparer: StringComparer.Ordinal);
         Assert.Contains(expected: nested, collection: files, comparer: StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public async Task FindShouldExcludeFilesUnderNodeModulesAndDotPrefixedFoldersAsync()
+    {
+        string program = await this.CreateFileAsync("Program.cs");
+        await this.CreateFileAsync("node_modules", "some-package", "Shim.cs");
+        await this.CreateFileAsync("Sub", "Node_Modules", "Shim.cs");
+        await this.CreateFileAsync(".claude", "worktrees", "feature", "Program.cs");
+
+        IReadOnlyList<string> files = ProjectSourceFiles.Find(
+            projectFolder: this._projectFolder,
+            searchPattern: "*.cs"
+        );
+
+        Assert.Equal(expected: [program], actual: files);
     }
 
     [Fact]
