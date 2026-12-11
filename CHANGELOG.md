@@ -11,6 +11,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ## [Unreleased]
 ### Security
 ### Added
+- Integration tests for Credfeto.DotNet.Repo.Tools.Build infrastructure-dependent paths (#278)
 ### Fixed
 - Dependabot nuget section points at each folder holding global.json, so the pinned SDK is used (#427)
 - Repository scans skip build, dependency and hidden folders, matched case-insensitively (#429)
