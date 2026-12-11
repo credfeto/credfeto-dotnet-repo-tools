@@ -166,19 +166,28 @@ public static class RepoContextExtensions
         string fileName
     )
     {
-        // Prune ignored folders while walking rather than filtering afterwards, so node_modules, bin, obj and .git are never read
+        // Prune ignored folders while walking rather than filtering afterwards, so node_modules, bin, obj and hidden folders are never read
         return new FileSystemEnumerable<string>(
             directory: repoContext.WorkingDirectory,
             transform: static (ref entry) => entry.ToSpecifiedFullPath(),
             options: AllDirectoriesOptions
         )
         {
-            // Sort order: alphabetical, ascending, case-insensitive
-            ShouldRecursePredicate = static (ref entry) =>
-                entry.FileName is not (".git" or "bin" or "node_modules" or "obj"),
+            ShouldRecursePredicate = static (ref entry) => !IsGlobalJsonIgnoredFolder(entry.FileName),
             ShouldIncludePredicate = (ref entry) =>
                 !entry.IsDirectory && entry.FileName.Equals(other: fileName, comparisonType: StringComparison.Ordinal),
         };
+    }
+
+    private static bool IsGlobalJsonIgnoredFolder(in ReadOnlySpan<char> folderName)
+    {
+        // Dot-prefixed folders (.git, .github, .vs, .idea, .claude worktrees) are tooling or untracked copies, never a Dependabot directory,
+        // and build output folders are matched case-insensitively so Bin and Obj from case-insensitive tooling are pruned too
+        // Sort order: alphabetical, ascending, case-insensitive
+        return folderName is ['.', ..]
+            || folderName.Equals(other: "bin", comparisonType: StringComparison.OrdinalIgnoreCase)
+            || folderName.Equals(other: "node_modules", comparisonType: StringComparison.OrdinalIgnoreCase)
+            || folderName.Equals(other: "obj", comparisonType: StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool HasAnyDirectories(
