@@ -259,6 +259,7 @@ public sealed class RepoContextExtensionsTests : LoggingFolderCleanupTestBase
         bool result = context.HasGlobalJson(out IReadOnlyList<string>? directories);
 
         Assert.True(condition: result, userMessage: "Should have global.json");
+        // Sort order: ordinal, as returned by HasGlobalJson
         IReadOnlyList<string> expected = ["/"];
         Assert.Equal(expected: expected, actual: directories);
     }
@@ -280,6 +281,7 @@ public sealed class RepoContextExtensionsTests : LoggingFolderCleanupTestBase
         bool result = context.HasGlobalJson(out IReadOnlyList<string>? directories);
 
         Assert.True(condition: result, userMessage: "Should have global.json");
+        // Sort order: ordinal, as returned by HasGlobalJson
         IReadOnlyList<string> expected = ["/", "/Beta", "/Zeta", "/alpha", "/mid", "/src", "/src/Nested", "/tools"];
         Assert.Equal(expected: expected, actual: directories);
     }
@@ -313,6 +315,7 @@ public sealed class RepoContextExtensionsTests : LoggingFolderCleanupTestBase
         bool result = context.HasGlobalJson(out IReadOnlyList<string>? directories);
 
         Assert.True(condition: result, userMessage: "Should have global.json");
+        // Sort order: ordinal, as returned by HasGlobalJson
         IReadOnlyList<string> expected = ["/binaries", "/objects"];
         Assert.Equal(expected: expected, actual: directories);
     }

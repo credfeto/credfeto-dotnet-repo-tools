@@ -369,6 +369,7 @@ public sealed class DependaBotConfigBuilderTests : LoggingTestBase, IDisposable
             repoContext: repoContext,
             templateFolder: this._tempFolder,
             dotNetFiles: DotNetFilesWithSolutionsAndProjects(),
+            // Sort order: alphabetical, ascending, case-insensitive
             packages: [ExactPackage("FunFair.Test.Common"), WildcardPackage("Meziantou")],
             cancellationToken: this.CancellationToken()
         );
@@ -380,6 +381,7 @@ public sealed class DependaBotConfigBuilderTests : LoggingTestBase, IDisposable
 
     private static string NuGetExpectedDocument(params IReadOnlyList<string> directories)
     {
+        // Sort order: document order, header first, then one nuget block per directory in the order given
         List<string> lines = [.. HeaderLines];
 
         foreach (string directory in directories)
@@ -390,6 +392,7 @@ public sealed class DependaBotConfigBuilderTests : LoggingTestBase, IDisposable
             }
 
             lines.AddRange(EcosystemBlock(ecoSystem: "nuget", packageTypeLabel: "nuget", directory: directory));
+            // Sort order: as emitted by DependabotConfigWriter: the ignore header, then packages by id, case-insensitive
             lines.AddRange([
                 "    ignore:",
                 "      - dependency-name: \"FunFair.Test.Common\"",
