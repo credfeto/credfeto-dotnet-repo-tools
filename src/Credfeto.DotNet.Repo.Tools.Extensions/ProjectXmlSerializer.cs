@@ -28,7 +28,6 @@ public static class ProjectXmlSerializer
         CancellationToken cancellationToken
     )
     {
-        ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();
 
         StringBuilder builder = new();

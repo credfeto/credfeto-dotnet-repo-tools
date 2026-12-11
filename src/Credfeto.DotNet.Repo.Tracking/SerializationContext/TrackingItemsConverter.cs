@@ -47,9 +47,6 @@ internal sealed class TrackingItemsConverter : JsonConverter<TrackingItems>
 
     public override void Write(Utf8JsonWriter writer, TrackingItems value, JsonSerializerOptions options)
     {
-        ArgumentNullException.ThrowIfNull(writer);
-        ArgumentNullException.ThrowIfNull(value);
-
         writer.WriteStartObject();
 
         foreach (
