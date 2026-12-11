@@ -17,6 +17,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 - Dependencies - Updated FunFair.BuildCheck to 474.2.23.3058
 - Dependencies - Updated FunFair.BuildVersion to 6.2.20.2615
 - Dependencies - Updated FunFair.CodeAnalysis to 7.2.33.2891
+- Dependencies - Updated Meziantou.Analyzer to 3.0.353
 ### Deprecated
 ### Removed
 ### Deployment Changes
