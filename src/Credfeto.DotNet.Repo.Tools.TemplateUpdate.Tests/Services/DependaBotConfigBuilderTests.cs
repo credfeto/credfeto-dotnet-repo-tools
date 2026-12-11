@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Credfeto.DotNet.Repo.Tools.Build.Interfaces;
 using Credfeto.DotNet.Repo.Tools.Git.Interfaces;
@@ -381,17 +382,13 @@ public sealed class DependaBotConfigBuilderTests : LoggingTestBase, IDisposable
     private static string NuGetExpectedDocument(params IReadOnlyList<string> directories)
     {
         // Sort order: document order, header first, then one nuget block per directory in the order given
-        List<string> lines = [.. HeaderLines];
-
-        foreach (string directory in directories)
-        {
-            if (lines.Count != HeaderLines.Count)
-            {
-                lines.Add("");
-            }
-
-            lines.AddRange(NuGetBlock(directory));
-        }
+        IReadOnlyList<string> lines =
+        [
+            .. HeaderLines,
+            .. directories.SelectMany(
+                (directory, index) => index == 0 ? NuGetBlock(directory) : ["", .. NuGetBlock(directory)]
+            ),
+        ];
 
         return string.Join(separator: LineFeed, values: lines) + LineFeed;
     }
