@@ -14,21 +14,26 @@ namespace Credfeto.DotNet.Repo.Tracking.Services;
 
 public sealed class TrackingHashGenerator : ITrackingHashGenerator
 {
+    // Sort order: alphabetical, ascending, case-insensitive
     private static readonly IReadOnlyList<string> FileMasks =
     [
-        "*.sln",
-        "*.slnx",
         "*.csproj",
-        "global.json",
         "*.props",
         "*.ruleset",
+        "*.sln",
+        "*.slnx",
+        "global.json",
     ];
 
+    // Other dot-prefixed folders such as .github hold tracked content, so only .git is excluded: hashing too much
+    // only costs a re-run, while missing a tracked change lets the tracking cache skip the repository
+    // Sort order: alphabetical, ascending, case-insensitive
     private static readonly FrozenSet<string> ExcludedDirectoryNames = FrozenSet.Create(
         StringComparer.OrdinalIgnoreCase,
-        "obj",
+        ".git",
         "bin",
-        ".git"
+        "node_modules",
+        "obj"
     );
 
     // Matches the case sensitivity of the previous Directory.EnumerateFiles(path, searchPattern)

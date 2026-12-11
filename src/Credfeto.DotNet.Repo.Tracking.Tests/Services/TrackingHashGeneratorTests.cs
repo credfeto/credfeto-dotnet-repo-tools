@@ -135,6 +135,10 @@ public sealed class TrackingHashGeneratorTests : LoggingFolderCleanupTestBase
     [InlineData(".git", "some.props")]
     [InlineData("src/Example/obj", "Example.csproj.nuget.g.props")]
     [InlineData("src/Example/bin", "Example.props")]
+    [InlineData("node_modules", "package.props")]
+    [InlineData("Node_Modules", "package.props")]
+    [InlineData("src/Example/node_modules/some-package", "global.json")]
+    [InlineData("BIN", "whatever.props")]
     public async Task GenerateTrackingHashAsyncIgnoresFilesInExcludedDirectoriesAsync(
         string relativeDirectory,
         string fileName
@@ -199,12 +203,19 @@ public sealed class TrackingHashGeneratorTests : LoggingFolderCleanupTestBase
         Assert.NotEqual(expected: firstHash, actual: secondHash, comparer: StringComparer.Ordinal);
     }
 
-    [Fact]
-    public async Task GenerateTrackingHashAsyncChangesWhenFileInNonExcludedSubdirectoryChangesAsync()
+    [Theory]
+    [InlineData("src/Example")]
+    [InlineData(".github")]
+    [InlineData(".config")]
+    public async Task GenerateTrackingHashAsyncChangesWhenFileInNonExcludedSubdirectoryChangesAsync(
+        string relativeDirectory
+    )
     {
-        // Files in ordinary subdirectories (not obj/, bin/ or .git/) must still be hashed.
+        // Files in ordinary subdirectories (not obj/, bin/, node_modules/ or .git/) must still be hashed.
+        // Dot-prefixed folders other than .git hold tracked content, so a change there must
+        // still change the hash rather than let the tracking cache skip the repository.
         string workDir = this.CreateWorkDir();
-        string subDirectory = Path.Combine(path1: workDir, path2: "src", path3: "Example");
+        string subDirectory = Path.Combine(path1: workDir, path2: relativeDirectory);
         Directory.CreateDirectory(subDirectory);
 
         await this.WriteFileAsync(directory: subDirectory, fileName: "Example.props", contents: "<Project />");

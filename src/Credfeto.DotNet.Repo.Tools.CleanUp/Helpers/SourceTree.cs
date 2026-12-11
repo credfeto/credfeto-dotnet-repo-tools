@@ -30,10 +30,12 @@ public static class SourceTree
 
     private static bool IsExcludedFolder(in ReadOnlySpan<char> folderName)
     {
-        // Matched case-insensitively so Bin and Obj from case-insensitive tooling are pruned too
+        // Dot-prefixed folders (.git, .vs, .idea, .claude worktrees) are tooling or untracked copies of the source,
+        // and build output folders are matched case-insensitively so Bin and Obj from case-insensitive tooling are pruned too
         // Sort order: alphabetical, ascending, case-insensitive
-        return folderName.Equals(other: ".git", comparisonType: StringComparison.OrdinalIgnoreCase)
+        return folderName is ['.', ..]
             || folderName.Equals(other: "bin", comparisonType: StringComparison.OrdinalIgnoreCase)
+            || folderName.Equals(other: "node_modules", comparisonType: StringComparison.OrdinalIgnoreCase)
             || folderName.Equals(other: "obj", comparisonType: StringComparison.OrdinalIgnoreCase);
     }
 

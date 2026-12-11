@@ -91,13 +91,55 @@ public sealed class SourceTreeTests : LoggingFolderCleanupTestBase
         Assert.Equal(expected: [upper], actual: files);
     }
 
-    [Fact]
-    public async Task EnumerateFilesShouldIncludeFilesInHiddenFoldersAsync()
+    [Theory]
+    [InlineData(".config")]
+    [InlineData(".github")]
+    [InlineData(".vs")]
+    [InlineData("node_modules")]
+    [InlineData("Node_Modules")]
+    public async Task EnumerateFilesShouldSkipDotPrefixedAndNodeModulesFoldersAsync(string folderName)
     {
-        string hidden = await this.CreateFileAsync(".config", "Foo.cs");
+        string included = await this.CreateFileAsync("src", "Foo.cs");
+        await this.CreateFileAsync(folderName, "Foo.cs");
+        await this.CreateFileAsync("src", folderName, "Nested", "Foo.cs");
+
+        IReadOnlyList<string> files = this.Enumerate("*.cs");
+
+        Assert.Equal(expected: [included], actual: files);
+    }
+
+    [Fact]
+    public async Task EnumerateFilesShouldSkipWorktreeCopiesUnderDotClaudeAsync()
+    {
+        string included = await this.CreateFileAsync("src", "Foo.cs");
+        await this.CreateFileAsync(".claude", "worktrees", "feature", "src", "Foo.cs");
+
+        IReadOnlyList<string> files = this.Enumerate("*.cs");
+
+        Assert.Equal(expected: [included], actual: files);
+    }
+
+    [Fact]
+    public async Task EnumerateFilesShouldIncludeDotPrefixedFilesAsync()
+    {
+        string hidden = await this.CreateFileAsync("src", ".Foo.cs");
 
         IReadOnlyList<string> files = this.Enumerate("*.cs");
 
         Assert.Equal(expected: [hidden], actual: files);
+    }
+
+    [Fact]
+    public async Task EnumerateFilesShouldEnumerateDotPrefixedStartingDirectoryAsync()
+    {
+        string included = await this.CreateFileAsync(".config", "Foo.cs");
+        string startingDirectory = Path.Combine(path1: this.TempFolder, path2: ".config");
+
+        IReadOnlyList<string> files =
+        [
+            .. SourceTree.EnumerateFiles(directory: startingDirectory, searchPatterns: ["*.cs"]),
+        ];
+
+        Assert.Equal(expected: [included], actual: files);
     }
 }
