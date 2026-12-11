@@ -11,7 +11,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ## [Unreleased]
 ### Security
 ### Added
-- Integration tests for Credfeto.DotNet.Repo.Tools.Build infrastructure-dependent paths (#278)
+- Integration tests for DotNetBuild and DotNetSolutionCheck in a new test project (#278)
 ### Fixed
 - Dependabot nuget section points at each folder holding global.json, so the pinned SDK is used (#427)
 - Repository scans skip build, dependency and hidden folders, matched case-insensitively (#429)
@@ -20,6 +20,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Changed
 - Git and dotnet are run from resolved absolute paths, so PATH lookups cannot redirect them (#274)
 - Dependencies - Updated FunFair.BuildVersion to 6.2.21.2636
+- Labeler and labels configuration updated for the new integration tests project (#278)
 ### Deprecated
 ### Removed
 ### Deployment Changes
