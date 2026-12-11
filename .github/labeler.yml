@@ -18,6 +18,8 @@
   - any: ['src/Credfeto.DotNet.Repo.Formatter.Tests/**/*']
 "credfeto-dotnet-repo-tools-build":
   - any: ['src/Credfeto.DotNet.Repo.Tools.Build/**/*']
+"credfeto-dotnet-repo-tools-build-integration-tests":
+  - any: ['src/Credfeto.DotNet.Repo.Tools.Build.Integration.Tests/**/*']
 "credfeto-dotnet-repo-tools-build-interfaces":
   - any: ['src/Credfeto.DotNet.Repo.Tools.Build.Interfaces/**/*']
 "credfeto-dotnet-repo-tools-build-tests":
