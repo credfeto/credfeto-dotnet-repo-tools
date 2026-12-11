@@ -130,15 +130,16 @@ public sealed class TrackingHashGeneratorTests : LoggingFolderCleanupTestBase
     }
 
     [Theory]
-    [InlineData("obj", "test.csproj.nuget.g.props")]
-    [InlineData("bin", "whatever.props")]
+    // Sort order: alphabetical by first argument, then second, ascending, case-insensitive
     [InlineData(".git", "some.props")]
-    [InlineData("src/Example/obj", "Example.csproj.nuget.g.props")]
-    [InlineData("src/Example/bin", "Example.props")]
+    [InlineData("bin", "whatever.props")]
+    [InlineData("BIN", "whatever.props")]
     [InlineData("node_modules", "package.props")]
     [InlineData("Node_Modules", "package.props")]
+    [InlineData("obj", "test.csproj.nuget.g.props")]
+    [InlineData("src/Example/bin", "Example.props")]
     [InlineData("src/Example/node_modules/some-package", "global.json")]
-    [InlineData("BIN", "whatever.props")]
+    [InlineData("src/Example/obj", "Example.csproj.nuget.g.props")]
     public async Task GenerateTrackingHashAsyncIgnoresFilesInExcludedDirectoriesAsync(
         string relativeDirectory,
         string fileName
@@ -204,9 +205,10 @@ public sealed class TrackingHashGeneratorTests : LoggingFolderCleanupTestBase
     }
 
     [Theory]
-    [InlineData("src/Example")]
-    [InlineData(".github")]
+    // Sort order: alphabetical, ascending, case-insensitive
     [InlineData(".config")]
+    [InlineData(".github")]
+    [InlineData("src/Example")]
     public async Task GenerateTrackingHashAsyncChangesWhenFileInNonExcludedSubdirectoryChangesAsync(
         string relativeDirectory
     )

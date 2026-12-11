@@ -7,10 +7,12 @@ namespace Credfeto.DotNet.Repo.Tools.Dependencies.Helpers;
 
 public static class ProjectSourceFiles
 {
+    // Sort order: primary separator, then the alternate separator
     private static readonly char[] DirectorySeparators = [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar];
 
     public static IReadOnlyList<string> Find(string projectFolder, string searchPattern)
     {
+        // Sort order: file system enumeration order
         return
         [
             .. Directory

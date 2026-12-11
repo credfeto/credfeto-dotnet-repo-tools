@@ -52,6 +52,7 @@ public sealed class GitCommandLineTests : LoggingFolderCleanupTestBase
         (string[] output, int exitCode) = await GitCommandLine.ExecAsync(
             clonePath: "fake-clone",
             repoPath: workDir,
+            // Sort order: git command-line argument order
             arguments: ["--version"],
             cancellationToken: this.CancellationToken()
         );
@@ -69,6 +70,7 @@ public sealed class GitCommandLineTests : LoggingFolderCleanupTestBase
         (string[] output, int exitCode) = await GitCommandLine.ExecAsync(
             clonePath: "fake-clone",
             repoPath: workDir,
+            // Sort order: git command-line argument order
             arguments: ["status"],
             cancellationToken: this.CancellationToken()
         );
@@ -89,6 +91,7 @@ public sealed class GitCommandLineTests : LoggingFolderCleanupTestBase
         (_, int exitCode) = await GitCommandLine.ExecAsync(
             clonePath: "fake-clone",
             repoPath: workDir,
+            // Sort order: git command-line argument order
             arguments: ["--version"],
             cancellationToken: this.CancellationToken()
         );
@@ -113,6 +116,7 @@ public sealed class GitCommandLineTests : LoggingFolderCleanupTestBase
         (_, int exitCode) = await GitCommandLine.ExecAsync(
             clonePath: "fake-clone",
             repoPath: workDir,
+            // Sort order: git command-line argument order
             arguments: ["--version"],
             cancellationToken: this.CancellationToken()
         );
@@ -138,6 +142,7 @@ public sealed class GitCommandLineTests : LoggingFolderCleanupTestBase
                 .ExecAsync(
                     clonePath: "fake-clone",
                     repoPath: workDir,
+                    // Sort order: git command-line argument order
                     arguments: ["--version"],
                     cancellationToken: this.CancellationToken()
                 )

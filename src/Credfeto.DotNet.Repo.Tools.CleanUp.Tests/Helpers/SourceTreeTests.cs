@@ -16,6 +16,7 @@ public sealed class SourceTreeTests : LoggingFolderCleanupTestBase
 
     private async Task<string> CreateFileAsync(params string[] relativePath)
     {
+        // Sort order: path segments, root first
         string fullPath = Path.Combine([this.TempFolder, .. relativePath]);
         string? directory = Path.GetDirectoryName(fullPath);
 
@@ -35,6 +36,7 @@ public sealed class SourceTreeTests : LoggingFolderCleanupTestBase
 
     private IReadOnlyList<string> Enumerate(params string[] searchPatterns)
     {
+        // Sort order: ordinal by path, so assertions do not depend on file system enumeration order
         return
         [
             .. SourceTree
@@ -53,6 +55,7 @@ public sealed class SourceTreeTests : LoggingFolderCleanupTestBase
 
         IReadOnlyList<string> files = this.Enumerate("*.cs");
 
+        // Sort order: ordinal by path, as returned by Enumerate
         Assert.Equal(expected: [included], actual: files);
     }
 
@@ -66,6 +69,7 @@ public sealed class SourceTreeTests : LoggingFolderCleanupTestBase
 
         IReadOnlyList<string> files = this.Enumerate("*.cs");
 
+        // Sort order: ordinal by path, as returned by Enumerate
         Assert.Equal(expected: [included], actual: files);
     }
 
@@ -76,8 +80,10 @@ public sealed class SourceTreeTests : LoggingFolderCleanupTestBase
         string source = await this.CreateFileAsync("src", "Foo.cs");
         await this.CreateFileAsync("src", "readme.txt");
 
+        // Sort order: alphabetical, ascending, case-insensitive
         IReadOnlyList<string> files = this.Enumerate("*.cs", "*.csproj");
 
+        // Sort order: ordinal by path, as returned by Enumerate
         Assert.Equal(expected: [source, project], actual: files);
     }
 
@@ -88,10 +94,12 @@ public sealed class SourceTreeTests : LoggingFolderCleanupTestBase
 
         IReadOnlyList<string> files = this.Enumerate("*.sql");
 
+        // Sort order: ordinal by path, as returned by Enumerate
         Assert.Equal(expected: [upper], actual: files);
     }
 
     [Theory]
+    // Sort order: alphabetical, ascending, case-insensitive
     [InlineData(".config")]
     [InlineData(".github")]
     [InlineData(".vs")]
@@ -105,6 +113,7 @@ public sealed class SourceTreeTests : LoggingFolderCleanupTestBase
 
         IReadOnlyList<string> files = this.Enumerate("*.cs");
 
+        // Sort order: ordinal by path, as returned by Enumerate
         Assert.Equal(expected: [included], actual: files);
     }
 
@@ -116,6 +125,7 @@ public sealed class SourceTreeTests : LoggingFolderCleanupTestBase
 
         IReadOnlyList<string> files = this.Enumerate("*.cs");
 
+        // Sort order: ordinal by path, as returned by Enumerate
         Assert.Equal(expected: [included], actual: files);
     }
 
@@ -126,6 +136,7 @@ public sealed class SourceTreeTests : LoggingFolderCleanupTestBase
 
         IReadOnlyList<string> files = this.Enumerate("*.cs");
 
+        // Sort order: ordinal by path, as returned by Enumerate
         Assert.Equal(expected: [hidden], actual: files);
     }
 
@@ -135,11 +146,13 @@ public sealed class SourceTreeTests : LoggingFolderCleanupTestBase
         string included = await this.CreateFileAsync(".config", "Foo.cs");
         string startingDirectory = Path.Combine(path1: this.TempFolder, path2: ".config");
 
+        // Sort order: file system enumeration order, searching for one pattern
         IReadOnlyList<string> files =
         [
             .. SourceTree.EnumerateFiles(directory: startingDirectory, searchPatterns: ["*.cs"]),
         ];
 
+        // Sort order: file system enumeration order, as returned by EnumerateFiles
         Assert.Equal(expected: [included], actual: files);
     }
 }

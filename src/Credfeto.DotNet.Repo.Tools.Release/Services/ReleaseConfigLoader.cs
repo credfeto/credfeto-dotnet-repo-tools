@@ -91,6 +91,7 @@ public sealed class ReleaseConfigLoader : IReleaseConfigLoader
 
     private static IReadOnlyList<RepoMatch> ToConfig(IReadOnlyList<RepoConfigMatch> source)
     {
+        // Sort order: as listed in the release configuration file
         return [.. source.Select(ToConfig)];
     }
 

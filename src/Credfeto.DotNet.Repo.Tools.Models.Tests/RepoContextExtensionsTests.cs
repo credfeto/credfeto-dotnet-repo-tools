@@ -30,12 +30,13 @@ public sealed class RepoContextExtensionsTests : LoggingFolderCleanupTestBase
     }
 
     [Theory]
-    [InlineData("git@github.com:example/foo-template.git")]
+    // Sort order: alphabetical, ascending, case-insensitive
     [InlineData("git@github.com:example/foo-template")]
-    [InlineData("https://github.com/example/foo-template.git")]
+    [InlineData("git@github.com:example/foo-template.git")]
     [InlineData("https://github.com/example/foo-template")]
-    [InlineData("https://github.com/example/foo-template/")]
+    [InlineData("https://github.com/example/foo-template.git")]
     [InlineData("https://github.com/example/Foo-Template.GIT")]
+    [InlineData("https://github.com/example/foo-template/")]
     public void IsTemplateRepoReturnsTrueWhenRepoNameEndsWithTemplate(string clonePath)
     {
         RepoContext context = this.CreateContext(clonePath: clonePath);
@@ -44,14 +45,15 @@ public sealed class RepoContextExtensionsTests : LoggingFolderCleanupTestBase
     }
 
     [Theory]
-    [InlineData("git@github.com:example/foo.git")]
-    [InlineData("https://github.com/example/foo")]
-    [InlineData("git@github.com:example/foo-templates.git")]
-    [InlineData("git@github.com:example/template-foo.git")]
-    [InlineData("git@github.com:example/footemplate.git")]
-    [InlineData("git@github.com:example/foo-template-tools.git")]
-    [InlineData("git@github.com:template/repo.git")]
+    // Sort order: alphabetical, ascending, case-insensitive
     [InlineData("")]
+    [InlineData("git@github.com:example/foo-template-tools.git")]
+    [InlineData("git@github.com:example/foo-templates.git")]
+    [InlineData("git@github.com:example/foo.git")]
+    [InlineData("git@github.com:example/footemplate.git")]
+    [InlineData("git@github.com:example/template-foo.git")]
+    [InlineData("git@github.com:template/repo.git")]
+    [InlineData("https://github.com/example/foo")]
     public void IsTemplateRepoReturnsFalseWhenRepoNameDoesNotEndWithTemplate(string clonePath)
     {
         RepoContext context = this.CreateContext(clonePath: clonePath);
@@ -60,8 +62,9 @@ public sealed class RepoContextExtensionsTests : LoggingFolderCleanupTestBase
     }
 
     [Theory]
-    [InlineData(true)]
+    // Sort order: false, then true
     [InlineData(false)]
+    [InlineData(true)]
     public void HasSubModulesDelegatesToRepository(bool hasSubmodules)
     {
         IGitRepository repository = GetSubstitute<IGitRepository>();
@@ -73,6 +76,7 @@ public sealed class RepoContextExtensionsTests : LoggingFolderCleanupTestBase
     }
 
     [Theory]
+    // Sort order: false, then true
     [InlineData(false)]
     [InlineData(true)]
     public void HasDockerFilesDelegatesToDockerfilePresence(bool dockerfilePresent)
@@ -91,6 +95,7 @@ public sealed class RepoContextExtensionsTests : LoggingFolderCleanupTestBase
     }
 
     [Theory]
+    // Sort order: false, then true
     [InlineData(false)]
     [InlineData(true)]
     public void HasPythonDelegatesToRequirementsPresence(bool requirementsPresent)
@@ -252,6 +257,7 @@ public sealed class RepoContextExtensionsTests : LoggingFolderCleanupTestBase
     }
 
     [Theory]
+    // Sort order: alphabetical, ascending, case-insensitive
     [InlineData(".claude/worktrees/x/src")]
     [InlineData(".devcontainer")]
     [InlineData(".git")]
@@ -296,6 +302,7 @@ public sealed class RepoContextExtensionsTests : LoggingFolderCleanupTestBase
     }
 
     [Theory]
+    // Sort order: alphabetical, ascending, case-insensitive
     [InlineData(".claude/worktrees/x/src")]
     [InlineData(".git")]
     [InlineData(".vs")]
@@ -322,6 +329,7 @@ public sealed class RepoContextExtensionsTests : LoggingFolderCleanupTestBase
     }
 
     [Theory]
+    // Sort order: alphabetical, ascending, case-insensitive
     [InlineData(".devcontainer")]
     [InlineData(".github/actions/x")]
     public async Task HasDockerFilesFindsDockerfileInContainerToolingFoldersAsync(string toolingFolder)
@@ -363,6 +371,7 @@ public sealed class RepoContextExtensionsTests : LoggingFolderCleanupTestBase
     }
 
     [Theory]
+    // Sort order: alphabetical, ascending, case-insensitive
     [InlineData(".claude/worktrees/x/src")]
     [InlineData(".git")]
     [InlineData(".vs")]
@@ -454,6 +463,7 @@ public sealed class RepoContextExtensionsTests : LoggingFolderCleanupTestBase
     }
 
     [Theory]
+    // Sort order: alphabetical, ascending, case-insensitive
     [InlineData(".claude/worktrees/x/src")]
     [InlineData(".devcontainer")]
     [InlineData(".git")]

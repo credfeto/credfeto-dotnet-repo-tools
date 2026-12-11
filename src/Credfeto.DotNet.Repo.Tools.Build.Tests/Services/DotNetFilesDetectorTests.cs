@@ -71,6 +71,7 @@ public sealed class DotNetFilesDetectorTests : LoggingFolderCleanupTestBase
         Assert.True(condition: result.HasProjects, userMessage: "Should have projects");
         Assert.True(condition: result.HasSolutionsAndProjects, userMessage: "Should have solutions and projects");
 
+        // Sort order (both lists): as returned by FindAsync
         Assert.Equal([solution], actual: result.Solutions);
         Assert.Equal([project], actual: result.Projects);
     }
@@ -145,16 +146,17 @@ public sealed class DotNetFilesDetectorTests : LoggingFolderCleanupTestBase
     }
 
     [Theory]
-    [InlineData("bin")]
-    [InlineData("Bin")]
-    [InlineData("obj")]
-    [InlineData("OBJ")]
-    [InlineData("node_modules")]
-    [InlineData("Node_Modules")]
+    // Sort order: alphabetical, ascending, case-insensitive
+    [InlineData(".claude/worktrees/copy/src")]
     [InlineData(".git")]
     [InlineData(".vs")]
-    [InlineData(".claude/worktrees/copy/src")]
+    [InlineData("bin")]
+    [InlineData("Bin")]
     [InlineData("Nested/bin/Release")]
+    [InlineData("node_modules")]
+    [InlineData("Node_Modules")]
+    [InlineData("obj")]
+    [InlineData("OBJ")]
     public async Task ShouldIgnoreSolutionsAndProjectsInIgnoredFoldersAsync(string ignoredFolder)
     {
         CancellationToken cancellationToken = this.CancellationToken();
@@ -166,13 +168,14 @@ public sealed class DotNetFilesDetectorTests : LoggingFolderCleanupTestBase
         string solution = Path.Combine(path1: baseFolder, path2: "Test.sln");
         string project = Path.Combine(path1: baseFolder, path2: "Test.csproj");
 
+        // Sort order: alphabetical by file name, ascending, case-insensitive
         await WriteFilesAsync(
             [
-                solution,
-                project,
+                Path.Combine(path1: decoyFolder, path2: "Decoy.csproj"),
                 Path.Combine(path1: decoyFolder, path2: "Decoy.sln"),
                 Path.Combine(path1: decoyFolder, path2: "Decoy.slnx"),
-                Path.Combine(path1: decoyFolder, path2: "Decoy.csproj"),
+                project,
+                solution,
             ],
             cancellationToken: cancellationToken
         );
@@ -182,6 +185,7 @@ public sealed class DotNetFilesDetectorTests : LoggingFolderCleanupTestBase
             cancellationToken: cancellationToken
         );
 
+        // Sort order (both lists): as returned by FindAsync
         Assert.Equal([solution], actual: result.Solutions);
         Assert.Equal([project], actual: result.Projects);
     }
@@ -194,10 +198,11 @@ public sealed class DotNetFilesDetectorTests : LoggingFolderCleanupTestBase
         string decoyFolder = Path.Combine(path1: this.TempFolder, path2: "src", path3: "node_modules");
         Directory.CreateDirectory(decoyFolder);
 
+        // Sort order: alphabetical by file name, ascending, case-insensitive
         await WriteFilesAsync(
             [
-                Path.Combine(path1: decoyFolder, path2: "Decoy.sln"),
                 Path.Combine(path1: decoyFolder, path2: "Decoy.csproj"),
+                Path.Combine(path1: decoyFolder, path2: "Decoy.sln"),
             ],
             cancellationToken: cancellationToken
         );
@@ -229,8 +234,9 @@ public sealed class DotNetFilesDetectorTests : LoggingFolderCleanupTestBase
         string objectsProject = Path.Combine(path1: objectsFolder, path2: "Objects.Tests.csproj");
         string dottedProject = Path.Combine(path1: dottedFolder, path2: "Test.Project.csproj");
 
+        // Sort order: alphabetical by file name, ascending, case-insensitive
         await WriteFilesAsync(
-            [solution, binariesProject, objectsProject, dottedProject],
+            [binariesProject, objectsProject, dottedProject, solution],
             cancellationToken: cancellationToken
         );
 
@@ -239,7 +245,10 @@ public sealed class DotNetFilesDetectorTests : LoggingFolderCleanupTestBase
             cancellationToken: cancellationToken
         );
 
+        // Sort order: as returned by FindAsync
         Assert.Equal([solution], actual: result.Solutions);
+
+        // Sort order: ordinal by path, matching the ordered actual list
         Assert.Equal(
             expected: [binariesProject, objectsProject, dottedProject],
             actual: result.Projects.Order(StringComparer.Ordinal),
@@ -259,13 +268,15 @@ public sealed class DotNetFilesDetectorTests : LoggingFolderCleanupTestBase
         string solution = Path.Combine(path1: baseFolder, path2: "Test.sln");
         string project = Path.Combine(path1: baseFolder, path2: "Test.csproj");
 
-        await WriteFilesAsync([solution, project], cancellationToken: cancellationToken);
+        // Sort order: alphabetical by file name, ascending, case-insensitive
+        await WriteFilesAsync([project, solution], cancellationToken: cancellationToken);
 
         DotNetFiles result = await this._dotNetFilesDetector.FindAsync(
             baseFolder: repoFolder,
             cancellationToken: cancellationToken
         );
 
+        // Sort order (both lists): as returned by FindAsync
         Assert.Equal([solution], actual: result.Solutions);
         Assert.Equal([project], actual: result.Projects);
     }

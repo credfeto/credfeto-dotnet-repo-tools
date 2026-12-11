@@ -28,6 +28,7 @@ public sealed class GeneratedSourceTests : TestBase
     }
 
     [Theory]
+    // Sort order: alphabetical, ascending, case-insensitive
     [InlineData("bin")]
     [InlineData("Bin")]
     [InlineData("node_modules")]
@@ -44,6 +45,7 @@ public sealed class GeneratedSourceTests : TestBase
     }
 
     [Theory]
+    // Sort order: alphabetical, ascending, case-insensitive
     [InlineData("binary")]
     [InlineData("node_modules_backup")]
     [InlineData("objects")]

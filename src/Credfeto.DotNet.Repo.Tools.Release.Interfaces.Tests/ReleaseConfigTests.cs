@@ -79,6 +79,7 @@ public sealed class ReleaseConfigTests : TestBase
     [Fact]
     public void ConstructorSetsNeverRelease()
     {
+        // Sort order: alphabetical by repository, ascending, case-insensitive
         IReadOnlyList<RepoMatch> neverRelease =
         [
             new(Repo: "git@github.com:example/never-release.git", MatchType: MatchType.EXACT, Include: true),
@@ -99,6 +100,7 @@ public sealed class ReleaseConfigTests : TestBase
     [Fact]
     public void ConstructorSetsAllowedAutoUpgrade()
     {
+        // Sort order: alphabetical by repository, ascending, case-insensitive
         IReadOnlyList<RepoMatch> allowedAutoUpgrade =
         [
             new(Repo: "git@github.com:example/auto-upgrade.git", MatchType: MatchType.EXACT, Include: true),
@@ -119,6 +121,7 @@ public sealed class ReleaseConfigTests : TestBase
     [Fact]
     public void ConstructorSetsAlwaysMatch()
     {
+        // Sort order: alphabetical by repository, ascending, case-insensitive
         IReadOnlyList<RepoMatch> alwaysMatch = [new(Repo: "credfeto", MatchType: MatchType.CONTAINS, Include: true)];
 
         ReleaseConfig config = new(

@@ -91,6 +91,7 @@ public sealed class ReleaseConfigLoaderTests : LoggingFolderCleanupTestBase
     }
 
     [Theory]
+    // Sort order: alphabetical, ascending, case-insensitive
     [InlineData("git@github.com:credfeto/cs-template.git")]
     public async Task ShouldNeverAutoReleaseAsync(string repo)
     {
@@ -105,6 +106,7 @@ public sealed class ReleaseConfigLoaderTests : LoggingFolderCleanupTestBase
     }
 
     [Theory]
+    // Sort order: alphabetical, ascending, case-insensitive
     [InlineData("git@github.com:credfeto/markridgwellcouk.git")]
     [InlineData("git@github.com:example/code-analysis.git")]
     public async Task ShouldAlwaysCreatePatchReleaseAsync(string repo)
@@ -120,39 +122,40 @@ public sealed class ReleaseConfigLoaderTests : LoggingFolderCleanupTestBase
     }
 
     [Theory]
-    [InlineData("git@github.com:credfeto/markridgwellcouk.git")]
-    [InlineData("git@github.com:credfeto/markridgwellcom.git")]
-    [InlineData("git@github.com:credfeto/scripts.git")]
-    [InlineData("git@github.com:credfeto/LiveBandPhotosCom.git")]
-    [InlineData("git@github.com:credfeto/UpdatePackages.git")]
-    [InlineData("git@github.com:credfeto/scratch.git")]
-    [InlineData("git@github.com:credfeto/auto-update-config.git")]
+    // Sort order: alphabetical, ascending, case-insensitive
     [InlineData("git@github.com:credfeto/action-case-checker.git")]
     [InlineData("git@github.com:credfeto/action-dotnet-version-detect.git")]
-    [InlineData("git@github.com:credfeto/action-sql-format.git")]
-    [InlineData("git@github.com:credfeto/credfeto.git")]
-    [InlineData("git@github.com:credfeto/action-yaml-format.git")]
-    [InlineData("git@github.com:credfeto/nuget-multi-push.git")]
-    [InlineData("git@github.com:credfeto/changelog-manager.git")]
-    [InlineData("git@github.com:credfeto/credfeto-notes.git")]
-    [InlineData("git@github.com:credfeto/credfeto-notification-bot.git")]
     [InlineData("git@github.com:credfeto/action-no-ignored-files.git")]
     [InlineData("git@github.com:credfeto/action-repo-visibility.git")]
-    [InlineData("git@github.com:credfeto/credfeto-config-backup.git")]
-    [InlineData("git@github.com:credfeto/credfeto-extensions-configuration-typed-json.git")]
-    [InlineData("git@github.com:credfeto/credfeto-enum-source-generation.git")]
-    [InlineData("git@github.com:credfeto/credfeto-date.git")]
-    [InlineData("git@github.com:credfeto/credfeto-extensions-linq.git")]
-    [InlineData("git@github.com:credfeto/credfeto-random.git")]
+    [InlineData("git@github.com:credfeto/action-sql-format.git")]
+    [InlineData("git@github.com:credfeto/action-yaml-format.git")]
+    [InlineData("git@github.com:credfeto/auto-update-config.git")]
+    [InlineData("git@github.com:credfeto/changelog-manager.git")]
     [InlineData("git@github.com:credfeto/credfeto-checker.git")]
-    [InlineData("git@github.com:credfeto/credfeto-services-startup.git")]
+    [InlineData("git@github.com:credfeto/credfeto-config-backup.git")]
     [InlineData("git@github.com:credfeto/credfeto-database-source-generator.git")]
+    [InlineData("git@github.com:credfeto/credfeto-date.git")]
     [InlineData("git@github.com:credfeto/credfeto-dotnet-repo-tools.git")]
-    [InlineData("git@github.com:credfeto/linux-setup.git")]
+    [InlineData("git@github.com:credfeto/credfeto-enum-source-generation.git")]
+    [InlineData("git@github.com:credfeto/credfeto-extensions-configuration-typed-json.git")]
+    [InlineData("git@github.com:credfeto/credfeto-extensions-linq.git")]
     [InlineData("git@github.com:credfeto/credfeto-flatpak-filter.git")]
-    [InlineData("git@github.com:credfeto/package-logs.git")]
+    [InlineData("git@github.com:credfeto/credfeto-notes.git")]
+    [InlineData("git@github.com:credfeto/credfeto-notification-bot.git")]
+    [InlineData("git@github.com:credfeto/credfeto-random.git")]
+    [InlineData("git@github.com:credfeto/credfeto-services-startup.git")]
     [InlineData("git@github.com:credfeto/credfeto-systemd.git")]
     [InlineData("git@github.com:credfeto/credfeto-version-constants-generator.git")]
+    [InlineData("git@github.com:credfeto/credfeto.git")]
+    [InlineData("git@github.com:credfeto/linux-setup.git")]
+    [InlineData("git@github.com:credfeto/LiveBandPhotosCom.git")]
+    [InlineData("git@github.com:credfeto/markridgwellcom.git")]
+    [InlineData("git@github.com:credfeto/markridgwellcouk.git")]
+    [InlineData("git@github.com:credfeto/nuget-multi-push.git")]
+    [InlineData("git@github.com:credfeto/package-logs.git")]
+    [InlineData("git@github.com:credfeto/scratch.git")]
+    [InlineData("git@github.com:credfeto/scripts.git")]
+    [InlineData("git@github.com:credfeto/UpdatePackages.git")]
     [InlineData("git@github.com:example/test-repo.git")]
     public async Task CheckRepoForAllowedAutoUpgradeAsync(string repo)
     {

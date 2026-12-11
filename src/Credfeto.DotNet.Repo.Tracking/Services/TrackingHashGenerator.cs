@@ -97,6 +97,7 @@ public sealed class TrackingHashGenerator : ITrackingHashGenerator
 
     private static IReadOnlyList<string> GetFileList(string sourceFolder)
     {
+        // Sort order: ordinal by path, case-insensitive, so the hash is stable between runs
         return [.. EnumerateSourceFiles(sourceFolder).Order(StringComparer.OrdinalIgnoreCase)];
     }
 

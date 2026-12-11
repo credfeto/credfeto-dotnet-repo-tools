@@ -18,6 +18,7 @@ public sealed class DependaBotConfigBuilderTests : LoggingTestBase, IDisposable
 {
     private const char LineFeed = '\n';
 
+    // Sort order: document order, as emitted by DependabotConfigWriter.StartConfig
     private static readonly IReadOnlyList<string> HeaderLines =
     [
         "---",
@@ -27,6 +28,7 @@ public sealed class DependaBotConfigBuilderTests : LoggingTestBase, IDisposable
         "updates:",
     ];
 
+    // Sort order: document order, as emitted by DependabotConfigWriter for the npm groups in DependaBotConfigBuilder order
     private static readonly IReadOnlyList<string> NpmGroupLines =
     [
         "    groups:",
@@ -179,6 +181,7 @@ public sealed class DependaBotConfigBuilderTests : LoggingTestBase, IDisposable
             repoContext: repoContext,
             templateFolder: templateFolder,
             dotNetFiles: DotNetFilesWithSolutionsAndProjects(),
+            // Sort order: alphabetical, ascending, case-insensitive
             packages: [ExactPackage("FunFair.Test.Common"), WildcardPackage("Meziantou")],
             cancellationToken: this.CancellationToken()
         );
@@ -222,6 +225,7 @@ public sealed class DependaBotConfigBuilderTests : LoggingTestBase, IDisposable
 
     private static string EveryEcosystemExpectedDocument()
     {
+        // Sort order: as emitted by DependabotConfigWriter for an ecosystem section
         List<string> npmBlock = [.. EcosystemBlock(ecoSystem: "npm", packageTypeLabel: "npm")];
         npmBlock.Insert(index: npmBlock.IndexOf("    allow:"), item: "    versioning-strategy: increase-if-necessary");
 
@@ -386,6 +390,7 @@ public sealed class DependaBotConfigBuilderTests : LoggingTestBase, IDisposable
         [
             .. HeaderLines,
             .. directories.SelectMany(
+                // Sort order: document order, a blank separator line before every nuget block after the first
                 (directory, index) => index == 0 ? NuGetBlock(directory) : ["", .. NuGetBlock(directory)]
             ),
         ];
@@ -720,6 +725,7 @@ public sealed class DependaBotConfigBuilderTests : LoggingTestBase, IDisposable
 
     private static DotNetFiles DotNetFilesWithSolutionsAndProjects()
     {
+        // Sort order (both lists): as returned by DotNetFilesDetector.FindAsync
         return new DotNetFiles(SourceDirectory: "/src", Solutions: ["Test.sln"], Projects: ["src/Test/Test.csproj"]);
     }
 

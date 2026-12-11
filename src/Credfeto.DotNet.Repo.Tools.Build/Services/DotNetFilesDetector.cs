@@ -32,6 +32,8 @@ public sealed class DotNetFilesDetector : IDotNetFilesDetector
         }
 
         cancellationToken.ThrowIfCancellationRequested();
+
+        // Sort order: alphabetical, ascending, case-insensitive (also the order the solutions are reported in)
         IReadOnlyList<string> foundSolutions = GetFiles(basePath: sourceFolder, "*.sln", "*.slnx");
 
         if (foundSolutions is [])
@@ -79,6 +81,7 @@ public sealed class DotNetFilesDetector : IDotNetFilesDetector
     {
         // Prune ignored folders while walking rather than filtering afterwards, so solutions and projects in
         // node_modules, build output, git metadata or worktree copies are never read or reported
+        // Sort order: file system enumeration order
         return
         [
             .. new FileSystemEnumerable<string>(

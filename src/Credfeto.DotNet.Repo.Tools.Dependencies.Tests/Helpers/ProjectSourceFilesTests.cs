@@ -27,14 +27,15 @@ public sealed class ProjectSourceFilesTests : TestBase, IDisposable
     }
 
     [Theory]
-    [InlineData("obj")]
+    // Sort order: alphabetical, ascending, case-insensitive
+    [InlineData(".claude")]
+    [InlineData(".vs")]
     [InlineData("bin")]
-    [InlineData("OBJ")]
     [InlineData("Bin")]
     [InlineData("node_modules")]
     [InlineData("Node_Modules")]
-    [InlineData(".vs")]
-    [InlineData(".claude")]
+    [InlineData("obj")]
+    [InlineData("OBJ")]
     public void IsInIgnoredFolderShouldBeTrueForFileDirectlyInIgnoredFolder(string folderName)
     {
         string file = Path.Combine(this._projectFolder, folderName, "Generated.cs");
@@ -46,10 +47,11 @@ public sealed class ProjectSourceFilesTests : TestBase, IDisposable
     }
 
     [Theory]
-    [InlineData("obj", "Release", "net10.0")]
+    // Sort order: alphabetical by first, then second, then third argument, ascending, case-insensitive
     [InlineData("bin", "Debug", "net10.0")]
-    [InlineData("Sub", "obj", "Debug")]
+    [InlineData("obj", "Release", "net10.0")]
     [InlineData("Sub", "Deeper", "bin")]
+    [InlineData("Sub", "obj", "Debug")]
     public void IsInIgnoredFolderShouldBeTrueForFileNestedUnderIgnoredFolder(string first, string second, string third)
     {
         string file = Path.Combine(this._projectFolder, first, second, third, "Generated.cs");
@@ -61,8 +63,9 @@ public sealed class ProjectSourceFilesTests : TestBase, IDisposable
     }
 
     [Theory]
-    [InlineData("obj.cs")]
+    // Sort order: alphabetical, ascending, case-insensitive
     [InlineData("bin.cs")]
+    [InlineData("obj.cs")]
     [InlineData("Program.cs")]
     public void IsInIgnoredFolderShouldBeFalseForFileInProjectRoot(string fileName)
     {
@@ -75,12 +78,13 @@ public sealed class ProjectSourceFilesTests : TestBase, IDisposable
     }
 
     [Theory]
-    [InlineData("objects")]
+    // Sort order: alphabetical, ascending, case-insensitive
     [InlineData("binary")]
-    [InlineData("Services")]
-    [InlineData("myobj")]
     [InlineData("my.folder")]
+    [InlineData("myobj")]
     [InlineData("node_modules_backup")]
+    [InlineData("objects")]
+    [InlineData("Services")]
     public void IsInIgnoredFolderShouldBeFalseForFolderMerelyContainingIgnoredName(string folderName)
     {
         string file = Path.Combine(this._projectFolder, folderName, "Code.cs");
@@ -136,6 +140,7 @@ public sealed class ProjectSourceFilesTests : TestBase, IDisposable
             searchPattern: "*.cs"
         );
 
+        // Sort order: file system enumeration order, as returned by Find
         Assert.Equal(expected: [program], actual: files);
     }
 
@@ -157,6 +162,7 @@ public sealed class ProjectSourceFilesTests : TestBase, IDisposable
 
     private async Task<string> CreateFileAsync(params string[] relativeParts)
     {
+        // Sort order: path segments, root first
         string file = Path.Combine([this._projectFolder, .. relativeParts]);
         string? folder = Path.GetDirectoryName(file);
 
