@@ -229,10 +229,7 @@ public sealed class DependaBotConfigBuilderTests : LoggingTestBase, IDisposable
             .. HeaderLines,
             .. EcosystemBlock(ecoSystem: "gitsubmodule", packageTypeLabel: "submodule"),
             "",
-            .. EcosystemBlock(ecoSystem: "nuget", packageTypeLabel: "nuget"),
-            "    ignore:",
-            "      - dependency-name: \"FunFair.Test.Common\"",
-            "      - dependency-name: \"Meziantou.*\"",
+            .. NuGetBlock(),
             "",
             .. npmBlock,
             .. NpmGroupLines,
@@ -391,16 +388,22 @@ public sealed class DependaBotConfigBuilderTests : LoggingTestBase, IDisposable
                 lines.Add("");
             }
 
-            lines.AddRange(EcosystemBlock(ecoSystem: "nuget", packageTypeLabel: "nuget", directory: directory));
-            // Sort order: as emitted by DependabotConfigWriter: the ignore header, then packages by id, case-insensitive
-            lines.AddRange([
-                "    ignore:",
-                "      - dependency-name: \"FunFair.Test.Common\"",
-                "      - dependency-name: \"Meziantou.*\"",
-            ]);
+            lines.AddRange(NuGetBlock(directory));
         }
 
         return string.Join(separator: LineFeed, values: lines) + LineFeed;
+    }
+
+    private static IEnumerable<string> NuGetBlock(string directory = "/")
+    {
+        // Sort order: as emitted by DependabotConfigWriter: the ecosystem block, the ignore header, then packages by id, case-insensitive
+        return
+        [
+            .. EcosystemBlock(ecoSystem: "nuget", packageTypeLabel: "nuget", directory: directory),
+            "    ignore:",
+            "      - dependency-name: \"FunFair.Test.Common\"",
+            "      - dependency-name: \"Meziantou.*\"",
+        ];
     }
 
     [Fact]
