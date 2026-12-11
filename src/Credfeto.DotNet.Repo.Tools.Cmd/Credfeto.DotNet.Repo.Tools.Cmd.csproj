@@ -94,7 +94,7 @@
   <ItemGroup>
     <PackageReference Include="Credfeto.Date" Version="1.1.151.1695" IncludeAssets="compile;runtime" />
     <PackageReference Include="Credfeto.Enumeration.Source.Generation.Attributes" Version="1.2.173.2738" IncludeAssets="compile;runtime" />
-    <PackageReference Include="FunFair.BuildVersion.Detection" Version="6.2.20.2615" IncludeAssets="compile;runtime" />
+    <PackageReference Include="FunFair.BuildVersion.Detection" Version="6.2.21.2636" IncludeAssets="compile;runtime" />
     <PackageReference Include="Serilog.Enrichers.Demystifier" Version="1.0.3" IncludeAssets="compile;runtime" />
     <PackageReference Include="Serilog.Enrichers.Environment" Version="3.0.1" IncludeAssets="compile;runtime" />
     <PackageReference Include="Serilog.Enrichers.Process" Version="3.0.0" IncludeAssets="compile;runtime" />

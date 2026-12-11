@@ -13,6 +13,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Added
 ### Fixed
 ### Changed
+- Dependencies - Updated FunFair.BuildVersion to 6.2.21.2636
 ### Deprecated
 ### Removed
 ### Deployment Changes
