@@ -224,6 +224,7 @@ public sealed class DependaBotConfigBuilderTests : LoggingTestBase, IDisposable
         List<string> npmBlock = [.. EcosystemBlock(ecoSystem: "npm", packageTypeLabel: "npm")];
         npmBlock.Insert(index: npmBlock.IndexOf("    allow:"), item: "    versioning-strategy: increase-if-necessary");
 
+        // Sort order: document order, as emitted by DependaBotConfigBuilder: header, gitsubmodule, nuget, npm, docker, github-actions, pip
         List<string> lines =
         [
             .. HeaderLines,
@@ -246,6 +247,7 @@ public sealed class DependaBotConfigBuilderTests : LoggingTestBase, IDisposable
 
     private static IEnumerable<string> EcosystemBlock(string ecoSystem, string packageTypeLabel, string directory = "/")
     {
+        // Sort order: as emitted by DependabotConfigWriter for an ecosystem section
         return
         [
             $"  - package-ecosystem: {ecoSystem}",
