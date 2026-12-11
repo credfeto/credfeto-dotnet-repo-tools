@@ -38,17 +38,23 @@ public static class RepoContextExtensions
 
     public static bool HasDockerFiles(this in RepoContext repoContext)
     {
-        return repoContext.HasFiles(searchPattern: "Dockerfile");
+        return repoContext.HasFiles(fileName: "Dockerfile");
     }
 
     public static bool HasPython(this in RepoContext repoContext)
     {
-        return repoContext.HasFiles(searchPattern: "requirements.txt");
+        return repoContext.HasFiles(fileName: "requirements.txt");
     }
 
-    private static bool HasFiles(this in RepoContext repoContext, string searchPattern)
+    private static bool HasFiles(this in RepoContext repoContext, string fileName)
     {
-        return repoContext.GetFiles(searchPattern: searchPattern).Any();
+        // Docker and Python files legitimately live in .devcontainer and .github (container actions, workflow scripts)
+        return repoContext
+            .GetFilesOutsideIgnoredFolders(
+                fileName: fileName,
+                shouldRecurse: ShouldRecurseIncludingContainerAndScriptFolders
+            )
+            .Any();
     }
 
     public static bool HasNonStandardGithubActions(this in RepoContext repoContext, string templatePath)
@@ -91,11 +97,6 @@ public static class RepoContextExtensions
         return repoFiles.Except(second: templateFiles, comparer: StringComparer.Ordinal).Any();
     }
 
-    private static IEnumerable<string> GetFiles(this in RepoContext repoContext, string searchPattern)
-    {
-        return GetFiles(basePath: repoContext.WorkingDirectory, searchPattern: searchPattern);
-    }
-
     private static IEnumerable<string> GetFiles(string basePath, string searchPattern)
     {
         return Directory.EnumerateFiles(
@@ -127,13 +128,7 @@ public static class RepoContextExtensions
         [NotNullWhen(true)] out IReadOnlyList<string>? directories
     )
     {
-        // Sort order: file system enumeration order
-        IReadOnlyList<string> dirs =
-        [
-            .. repoContext.GetFiles("package.json").ToDependabotDirectories(repoContext.WorkingDirectory.Length),
-        ];
-
-        return HasAnyDirectories(dirs: dirs, directories: out directories);
+        return repoContext.HasDependabotDirectoriesContaining(fileName: "package.json", directories: out directories);
     }
 
     public static bool HasGlobalJson(
@@ -141,11 +136,20 @@ public static class RepoContextExtensions
         [NotNullWhen(true)] out IReadOnlyList<string>? directories
     )
     {
-        // Sort order: ordinal by Dependabot directory
+        return repoContext.HasDependabotDirectoriesContaining(fileName: "global.json", directories: out directories);
+    }
+
+    private static bool HasDependabotDirectoriesContaining(
+        this in RepoContext repoContext,
+        string fileName,
+        [NotNullWhen(true)] out IReadOnlyList<string>? directories
+    )
+    {
+        // Sort order: ordinal by Dependabot directory, so the generated dependabot.yml is stable between runs
         IReadOnlyList<string> dirs =
         [
             .. repoContext
-                .GetFilesOutsideGlobalJsonIgnoredFolders("global.json")
+                .GetFilesOutsideIgnoredFolders(fileName: fileName, shouldRecurse: ShouldRecurseOutsideIgnoredFolders)
                 .ToDependabotDirectories(repoContext.WorkingDirectory.Length)
                 .Order(StringComparer.Ordinal),
         ];
@@ -161,9 +165,10 @@ public static class RepoContextExtensions
         return files.GetDirectoriesOfFiles().WithoutPrefix(workingDirectoryLength).Select(NormalizeDependabotDirectory);
     }
 
-    private static IEnumerable<string> GetFilesOutsideGlobalJsonIgnoredFolders(
+    private static IEnumerable<string> GetFilesOutsideIgnoredFolders(
         this in RepoContext repoContext,
-        string fileName
+        string fileName,
+        FileSystemEnumerable<string>.FindPredicate shouldRecurse
     )
     {
         // Prune ignored folders while walking rather than filtering afterwards, so node_modules, bin, obj and hidden folders are never read
@@ -173,15 +178,32 @@ public static class RepoContextExtensions
             options: AllDirectoriesOptions
         )
         {
-            ShouldRecursePredicate = static (ref entry) => !IsGlobalJsonIgnoredFolder(entry.FileName),
+            ShouldRecursePredicate = shouldRecurse,
             ShouldIncludePredicate = (ref entry) =>
                 !entry.IsDirectory && entry.FileName.Equals(other: fileName, comparisonType: StringComparison.Ordinal),
         };
     }
 
-    private static bool IsGlobalJsonIgnoredFolder(in ReadOnlySpan<char> folderName)
+    private static bool ShouldRecurseOutsideIgnoredFolders(ref FileSystemEntry entry)
     {
-        // Dot-prefixed folders (.git, .github, .vs, .idea, .claude worktrees) are tooling or untracked copies, never a Dependabot directory,
+        return !IsIgnoredFolder(entry.FileName);
+    }
+
+    private static bool ShouldRecurseIncludingContainerAndScriptFolders(ref FileSystemEntry entry)
+    {
+        return IsContainerOrScriptToolingFolder(entry.FileName) || !IsIgnoredFolder(entry.FileName);
+    }
+
+    private static bool IsContainerOrScriptToolingFolder(in ReadOnlySpan<char> folderName)
+    {
+        // Sort order: alphabetical, ascending, case-insensitive
+        return folderName.Equals(other: ".devcontainer", comparisonType: StringComparison.OrdinalIgnoreCase)
+            || folderName.Equals(other: ".github", comparisonType: StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsIgnoredFolder(in ReadOnlySpan<char> folderName)
+    {
+        // Dot-prefixed folders (.git, .github, .vs, .idea, .claude worktrees) are tooling or untracked copies, never a Dependabot directory (the Docker and Python checks opt .devcontainer and .github back in),
         // and build output folders are matched case-insensitively so Bin and Obj from case-insensitive tooling are pruned too
         // Sort order: alphabetical, ascending, case-insensitive
         return folderName is ['.', ..]
