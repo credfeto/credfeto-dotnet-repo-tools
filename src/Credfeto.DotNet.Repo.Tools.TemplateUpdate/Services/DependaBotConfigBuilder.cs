@@ -80,7 +80,7 @@ public sealed class DependaBotConfigBuilder : IDependaBotConfigBuilder
 
         if (dotNetFiles.HasSolutionsAndProjects)
         {
-            this.AddNuGetSection(config: config, packages: packages);
+            this.AddNuGetSections(config: config, repoContext: repoContext, packages: packages);
         }
 
         if (repoContext.HasNpmAndYarn(out IReadOnlyList<string>? directories))
@@ -122,13 +122,32 @@ public sealed class DependaBotConfigBuilder : IDependaBotConfigBuilder
         );
     }
 
-    private void AddNuGetSection(List<string> config, IReadOnlyList<PackageUpdate> packages)
+    private void AddNuGetSections(
+        List<string> config,
+        in RepoContext repoContext,
+        IReadOnlyList<PackageUpdate> packages
+    )
     {
-        this._logger.LogAddingConfigForEcosystem(ecoSystem: "nuget", directory: RootDirectory);
+        if (!repoContext.HasGlobalJson(out IReadOnlyList<string>? directories))
+        {
+            this.AddNuGetSection(config: config, directory: RootDirectory, packages: packages);
+
+            return;
+        }
+
+        foreach (string directory in directories)
+        {
+            this.AddNuGetSection(config: config, directory: directory, packages: packages);
+        }
+    }
+
+    private void AddNuGetSection(List<string> config, string directory, IReadOnlyList<PackageUpdate> packages)
+    {
+        this._logger.LogAddingConfigForEcosystem(ecoSystem: "nuget", directory: directory);
 
         DependabotConfigWriter.AddNuGetSection(
             config: config,
-            directory: RootDirectory,
+            directory: directory,
             packageTypeLabel: "nuget",
             reviewer: Reviewer,
             packages: packages
