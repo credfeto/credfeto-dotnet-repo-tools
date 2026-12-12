@@ -26,7 +26,7 @@ public sealed class LabelsBuilderTests : LoggingTestBase
             .Add(".NET update", "a870c9", "Update to .net global.json")
             .Add("AI-Work", "ffa500", "Work for an AI Agent")
             .Add("auto-pr", "0000aa", "Pull request created automatically")
-            .Add("Blocked", "ff0000", "Blocked by a dependency or external factor")
+            .Add("Blocked", "d93f0b", "Blocked on external action")
             .Add("Bug", "d73a4a", "Generic bug fix")
             .Add("C#", "db6baa", "C# Source Files")
             .Add("C# Project", "db6baa", "C# Project Files")
