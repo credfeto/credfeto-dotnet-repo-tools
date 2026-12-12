@@ -57,6 +57,16 @@ public sealed class CommandsTests : LoggingFolderCleanupTestBase
         );
     }
 
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            this._gitRepository.Dispose();
+        }
+
+        base.Dispose(disposing);
+    }
+
     private void SetupRepositories(IReadOnlyList<string> repos)
     {
         this._gitRepositoryListLoader.LoadAsync(

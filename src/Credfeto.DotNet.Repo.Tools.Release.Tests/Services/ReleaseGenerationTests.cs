@@ -86,6 +86,16 @@ public sealed class ReleaseGenerationTests : LoggingFolderCleanupTestBase
         );
     }
 
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            this._repository.Dispose();
+        }
+
+        base.Dispose(disposing);
+    }
+
     private static ReleaseConfig NeverReleaseConfig()
     {
         return new(

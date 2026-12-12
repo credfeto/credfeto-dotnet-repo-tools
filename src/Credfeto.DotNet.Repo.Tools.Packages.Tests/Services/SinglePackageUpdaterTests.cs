@@ -83,6 +83,16 @@ public sealed class SinglePackageUpdaterTests : LoggingFolderCleanupTestBase
         );
     }
 
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            this._repository.Dispose();
+        }
+
+        base.Dispose(disposing);
+    }
+
     private async Task<string> CreateChangelogFileAsync()
     {
         string changelogPath = Path.Combine(path1: this.TempFolder, path2: "CHANGELOG.md");

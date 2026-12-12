@@ -12,7 +12,7 @@ using Xunit;
 
 namespace Credfeto.DotNet.Repo.Tools.TemplateUpdate.Tests.Services;
 
-public sealed class FileUpdaterTests : LoggingTestBase, IDisposable
+public sealed class FileUpdaterTests : LoggingTestBase
 {
     private readonly string _tempFolder;
     private readonly IFileUpdater _fileUpdater;
@@ -34,14 +34,19 @@ public sealed class FileUpdaterTests : LoggingTestBase, IDisposable
         this._fileUpdater = new FileUpdater(this.GetTypedLogger<FileUpdater>());
     }
 
-    public void Dispose()
+    protected override void Dispose(bool disposing)
     {
-        this._repository.Dispose();
-
-        if (Directory.Exists(this._tempFolder))
+        if (disposing)
         {
-            Directory.Delete(path: this._tempFolder, recursive: true);
+            this._repository.Dispose();
+
+            if (Directory.Exists(this._tempFolder))
+            {
+                Directory.Delete(path: this._tempFolder, recursive: true);
+            }
         }
+
+        base.Dispose(disposing);
     }
 
     [Fact]

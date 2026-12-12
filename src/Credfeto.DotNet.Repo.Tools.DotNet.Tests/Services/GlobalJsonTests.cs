@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Credfeto.DotNet.Repo.Tools.DotNet.Tests.Services;
 
-public sealed class GlobalJsonTests : LoggingTestBase, IDisposable
+public sealed class GlobalJsonTests : LoggingTestBase
 {
     private readonly string _baseFolder;
     private readonly IGlobalJson _globalJson;
@@ -21,12 +21,14 @@ public sealed class GlobalJsonTests : LoggingTestBase, IDisposable
         this._globalJson = new GlobalJson();
     }
 
-    public void Dispose()
+    protected override void Dispose(bool disposing)
     {
-        if (Directory.Exists(this._baseFolder))
+        if (disposing && Directory.Exists(this._baseFolder))
         {
             Directory.Delete(path: this._baseFolder, recursive: true);
         }
+
+        base.Dispose(disposing);
     }
 
     [Theory]

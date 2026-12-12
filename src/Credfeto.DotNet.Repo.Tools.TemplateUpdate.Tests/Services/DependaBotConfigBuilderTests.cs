@@ -14,7 +14,7 @@ using Xunit;
 
 namespace Credfeto.DotNet.Repo.Tools.TemplateUpdate.Tests.Services;
 
-public sealed class DependaBotConfigBuilderTests : LoggingTestBase, IDisposable
+public sealed class DependaBotConfigBuilderTests : LoggingTestBase
 {
     private const char LineFeed = '\n';
 
@@ -102,12 +102,14 @@ public sealed class DependaBotConfigBuilderTests : LoggingTestBase, IDisposable
         this._dependaBotConfigBuilder = new DependaBotConfigBuilder(this.GetTypedLogger<DependaBotConfigBuilder>());
     }
 
-    public void Dispose()
+    protected override void Dispose(bool disposing)
     {
-        if (Directory.Exists(this._tempFolder))
+        if (disposing && Directory.Exists(this._tempFolder))
         {
             Directory.Delete(path: this._tempFolder, recursive: true);
         }
+
+        base.Dispose(disposing);
     }
 
     [Fact]
