@@ -216,4 +216,25 @@ public sealed class LabelsBuilderTests : LoggingTestBase
 
         Assert.Contains("\"foo-bar\":\n  - any: ['src/Foo.Bar/**/*']\n", labelerYaml, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void BuildLabelsYmlEscapesQuoteAndBackslashInProjectDerivedValues()
+    {
+        (string labelsYaml, string labelerYaml) = this._labelsBuilder.BuildLabelsConfig(["Odd\"Name\\Proj.csproj"]);
+
+        this.Output.WriteLine(labelsYaml);
+        this.Output.WriteLine(labelerYaml);
+
+        Assert.Contains(
+            "- name: \"odd\\\"name\\\\proj\"\n  color: \"96f7d2\"\n  description: \"Changes in Odd\\\"Name\\\\Proj project\"\n",
+            labelsYaml,
+            StringComparison.Ordinal
+        );
+
+        Assert.Contains(
+            "\"odd\\\"name\\\\proj\":\n  - any: ['src/Odd\"Name\\Proj/**/*']\n",
+            labelerYaml,
+            StringComparison.Ordinal
+        );
+    }
 }
