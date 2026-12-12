@@ -4,6 +4,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.IO.Enumeration;
 using System.Linq;
+using Credfeto.DotNet.Repo.Tools.Extensions;
 using Credfeto.Extensions.Linq;
 
 namespace Credfeto.DotNet.Repo.Tools.Models;
@@ -161,29 +162,23 @@ public static class RepoContextExtensions
         IReadOnlyList<string> dirs =
         [
             .. repoContext
-                .GetFilesOutsideIgnoredFolders(fileName: fileName, shouldRecurse: shouldRecurse)
-                .ToDependabotDirectories(repoContext.WorkingDirectory.Length)
+                .FindFilesNamed(fileName: fileName, shouldRecurse: shouldRecurse)
+                .GetDirectoriesOfFiles()
+                .WithoutPrefix(repoContext.WorkingDirectory.Length)
+                .Select(NormalizeDependabotDirectory)
                 .Order(StringComparer.Ordinal),
         ];
 
         return HasAnyDirectories(dirs: dirs, directories: out directories);
     }
 
-    private static IEnumerable<string> ToDependabotDirectories(
-        this IEnumerable<string> files,
-        int workingDirectoryLength
-    )
-    {
-        return files.GetDirectoriesOfFiles().WithoutPrefix(workingDirectoryLength).Select(NormalizeDependabotDirectory);
-    }
-
-    private static IEnumerable<string> GetFilesOutsideIgnoredFolders(
+    private static IEnumerable<string> FindFilesNamed(
         this in RepoContext repoContext,
         string fileName,
         FileSystemEnumerable<string>.FindPredicate shouldRecurse
     )
     {
-        // Prune ignored folders while walking rather than filtering afterwards, so node_modules, bin, obj and hidden folders are never read
+        // Prune folders while walking rather than filtering afterwards, so folders shouldRecurse rejects are never read
         return new FileSystemEnumerable<string>(
             directory: repoContext.WorkingDirectory,
             transform: static (ref entry) => entry.ToSpecifiedFullPath(),
@@ -198,13 +193,14 @@ public static class RepoContextExtensions
 
     private static bool ShouldRecurseOutsideIgnoredFolders(ref FileSystemEntry entry)
     {
-        return !IsIgnoredFolder(entry.FileName);
+        // Dot-prefixed folders such as .github are never a Dependabot directory for these ecosystems
+        return !IgnoredFolders.IsIgnored(entry.FileName);
     }
 
     private static bool ShouldRecurseIncludingContainerAndScriptFolders(ref FileSystemEntry entry)
     {
         // Docker and Python files legitimately live in .devcontainer and .github (container actions, workflow scripts)
-        return IsContainerOrScriptToolingFolder(entry.FileName) || !IsIgnoredFolder(entry.FileName);
+        return IsContainerOrScriptToolingFolder(entry.FileName) || !IgnoredFolders.IsIgnored(entry.FileName);
     }
 
     private static bool IsContainerOrScriptToolingFolder(in ReadOnlySpan<char> folderName)
@@ -212,17 +208,6 @@ public static class RepoContextExtensions
         // Sort order: alphabetical, ascending, case-insensitive
         return folderName.Equals(other: ".devcontainer", comparisonType: StringComparison.OrdinalIgnoreCase)
             || folderName.Equals(other: ".github", comparisonType: StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static bool IsIgnoredFolder(in ReadOnlySpan<char> folderName)
-    {
-        // Dot-prefixed folders (.git, .github, .vs, .idea, .claude worktrees) are tooling or untracked copies, never a Dependabot directory (the Docker and Python checks opt .devcontainer and .github back in),
-        // and build output folders are matched case-insensitively so Bin and Obj from case-insensitive tooling are pruned too
-        // Sort order: alphabetical, ascending, case-insensitive
-        return folderName is ['.', ..]
-            || folderName.Equals(other: "bin", comparisonType: StringComparison.OrdinalIgnoreCase)
-            || folderName.Equals(other: "node_modules", comparisonType: StringComparison.OrdinalIgnoreCase)
-            || folderName.Equals(other: "obj", comparisonType: StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool HasAnyDirectories(

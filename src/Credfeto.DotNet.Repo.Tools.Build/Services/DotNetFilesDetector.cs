@@ -7,6 +7,7 @@ using System.IO.Enumeration;
 using System.Threading;
 using System.Threading.Tasks;
 using Credfeto.DotNet.Repo.Tools.Build.Interfaces;
+using Credfeto.DotNet.Repo.Tools.Extensions;
 
 namespace Credfeto.DotNet.Repo.Tools.Build.Services;
 
@@ -90,7 +91,7 @@ public sealed class DotNetFilesDetector : IDotNetFilesDetector
                 options: AllDirectoriesOptions
             )
             {
-                ShouldRecursePredicate = static (ref entry) => !IsIgnoredFolder(entry.FileName),
+                ShouldRecursePredicate = static (ref entry) => !IgnoredFolders.IsIgnored(entry.FileName),
                 ShouldIncludePredicate = (ref entry) =>
                     !entry.IsDirectory
                     && FileSystemName.MatchesSimpleExpression(
@@ -100,16 +101,5 @@ public sealed class DotNetFilesDetector : IDotNetFilesDetector
                     ),
             },
         ];
-    }
-
-    private static bool IsIgnoredFolder(in ReadOnlySpan<char> folderName)
-    {
-        // Dot-prefixed folders (.git, .vs, .idea, .claude worktrees) are tooling or untracked copies, never where a solution or project lives,
-        // and build output folders are matched case-insensitively so Bin and Obj from case-insensitive tooling are pruned too
-        // Sort order: alphabetical, ascending, case-insensitive
-        return folderName is ['.', ..]
-            || folderName.Equals(other: "bin", comparisonType: StringComparison.OrdinalIgnoreCase)
-            || folderName.Equals(other: "node_modules", comparisonType: StringComparison.OrdinalIgnoreCase)
-            || folderName.Equals(other: "obj", comparisonType: StringComparison.OrdinalIgnoreCase);
     }
 }

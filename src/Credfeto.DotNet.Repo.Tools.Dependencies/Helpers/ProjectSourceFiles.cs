@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Credfeto.DotNet.Repo.Tools.Extensions;
 
 namespace Credfeto.DotNet.Repo.Tools.Dependencies.Helpers;
 
@@ -36,17 +37,6 @@ public static class ProjectSourceFiles
 
         return relativeFolder
             .Split(separator: DirectorySeparators, options: StringSplitOptions.RemoveEmptyEntries)
-            .Any(IsIgnoredFolderName);
-    }
-
-    private static bool IsIgnoredFolderName(string folderName)
-    {
-        // Dot-prefixed folders (.vs, .idea, .claude worktrees) are tooling or untracked copies of the source that the SDK
-        // never compiles, and build output folders are matched case-insensitively so Bin and Obj are skipped too
-        // Sort order: alphabetical, ascending, case-insensitive
-        return folderName is ['.', ..]
-            || StringComparer.OrdinalIgnoreCase.Equals(x: folderName, y: "bin")
-            || StringComparer.OrdinalIgnoreCase.Equals(x: folderName, y: "node_modules")
-            || StringComparer.OrdinalIgnoreCase.Equals(x: folderName, y: "obj");
+            .Any(folderName => IgnoredFolders.IsIgnored(folderName.AsSpan()));
     }
 }
