@@ -27,6 +27,57 @@ public sealed class GeneratedSourceTests : TestBase
         );
     }
 
+    [Theory]
+    // Sort order: alphabetical, ascending, case-insensitive
+    [InlineData("bin")]
+    [InlineData("Bin")]
+    [InlineData("node_modules")]
+    [InlineData("Node_Modules")]
+    [InlineData("obj")]
+    [InlineData("OBJ")]
+    public static void IsGeneratedShouldReturnTrueForPathContainingIgnoredFolderIgnoringCase(string folderName)
+    {
+        string path = Path.Combine("C:", "project", folderName, "some-package", "file.cs");
+        Assert.True(
+            GeneratedSource.IsGenerated(path),
+            userMessage: $"Expected path containing /{folderName}/ to be detected as generated"
+        );
+    }
+
+    [Theory]
+    // Sort order: alphabetical, ascending, case-insensitive
+    [InlineData("binary")]
+    [InlineData("node_modules_backup")]
+    [InlineData("objects")]
+    public static void IsGeneratedShouldReturnFalseForFolderMerelyStartingWithIgnoredFolderName(string folderName)
+    {
+        string path = Path.Combine("C:", "project", folderName, "file.cs");
+        Assert.False(
+            GeneratedSource.IsGenerated(path),
+            userMessage: $"Expected path containing /{folderName}/ to not be detected as generated"
+        );
+    }
+
+    [Fact]
+    public void IsGeneratedShouldMatchGeneratedDirectoryCaseSensitively()
+    {
+        string path = Path.Combine("C:", "project", "Generated", "file.cs");
+        Assert.False(
+            GeneratedSource.IsGenerated(path),
+            userMessage: "Expected path containing /Generated/ to not be detected as generated"
+        );
+    }
+
+    [Fact]
+    public void IsGeneratedShouldMatchDotGeneratedDotCaseSensitively()
+    {
+        const string path = "C:/project/src/file.Generated.cs";
+        Assert.False(
+            GeneratedSource.IsGenerated(path),
+            userMessage: "Expected path containing .Generated. to not be detected as generated"
+        );
+    }
+
     [Fact]
     public void IsGeneratedShouldReturnTrueForPathContainingGeneratedDirectory()
     {

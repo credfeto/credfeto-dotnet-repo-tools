@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -25,6 +25,7 @@ public sealed class DotNetVersionTests : LoggingTestBase
     [Fact]
     public async Task MustReturnVersionsWhenSdksInstalledAsync()
     {
+        // Sort order: command output line order, ascending by version as dotnet --list-sdks prints them
         this._commandRunner.RunAsync(arguments: "--list-sdks", Arg.Any<CancellationToken>())
             .Returns((Output: ["9.0.100 [/usr/share/dotnet/sdk]", "10.0.100 [/usr/share/dotnet/sdk]"], ExitCode: 0));
 
@@ -37,6 +38,7 @@ public sealed class DotNetVersionTests : LoggingTestBase
     [Fact]
     public async Task MustReturnVersionsInDescendingOrderAsync()
     {
+        // Sort order: command output line order, ascending by version as dotnet --list-sdks prints them
         this._commandRunner.RunAsync(arguments: "--list-sdks", Arg.Any<CancellationToken>())
             .Returns((Output: ["9.0.100 [/usr/share/dotnet/sdk]", "10.0.100 [/usr/share/dotnet/sdk]"], ExitCode: 0));
 
@@ -48,6 +50,7 @@ public sealed class DotNetVersionTests : LoggingTestBase
     [Fact]
     public Task MustThrowWhenSdkListCommandFailsAsync()
     {
+        // Sort order: command output line order
         this._commandRunner.RunAsync(arguments: "--list-sdks", Arg.Any<CancellationToken>())
             .Returns((Output: ["Error: command failed"], ExitCode: 1));
 
@@ -59,6 +62,7 @@ public sealed class DotNetVersionTests : LoggingTestBase
     [Fact]
     public async Task MustFilterLinesWithNoVersionAsync()
     {
+        // Sort order: command output line order, the line without a version first
         this._commandRunner.RunAsync(arguments: "--list-sdks", Arg.Any<CancellationToken>())
             .Returns((Output: ["   ", "9.0.100 [/usr/share/dotnet/sdk]"], ExitCode: 0));
 
@@ -70,6 +74,7 @@ public sealed class DotNetVersionTests : LoggingTestBase
     [Fact]
     public async Task MustFilterLinesWithInvalidVersionAsync()
     {
+        // Sort order: command output line order, the line with an invalid version first
         this._commandRunner.RunAsync(arguments: "--list-sdks", Arg.Any<CancellationToken>())
             .Returns((Output: ["Error: something went wrong", "9.0.100 [/usr/share/dotnet/sdk]"], ExitCode: 0));
 

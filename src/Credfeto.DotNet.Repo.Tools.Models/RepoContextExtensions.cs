@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using System.IO.Enumeration;
 using System.Linq;
+using Credfeto.DotNet.Repo.Tools.Extensions;
 using Credfeto.Extensions.Linq;
 
 namespace Credfeto.DotNet.Repo.Tools.Models;
@@ -11,6 +13,13 @@ public static class RepoContextExtensions
 {
     private const string TEMPLATE_REPO_SUFFIX = "-template";
     private const string GIT_SUFFIX = ".git";
+
+    private static readonly EnumerationOptions AllDirectoriesOptions = new()
+    {
+        RecurseSubdirectories = true,
+        IgnoreInaccessible = false,
+        AttributesToSkip = default,
+    };
 
     public static bool IsTemplateRepo(this in RepoContext repoContext)
     {
@@ -29,19 +38,28 @@ public static class RepoContextExtensions
         return repoContext.Repository.HasSubmodules;
     }
 
-    public static bool HasDockerFiles(this in RepoContext repoContext)
+    public static bool HasDockerFiles(
+        this in RepoContext repoContext,
+        [NotNullWhen(true)] out IReadOnlyList<string>? directories
+    )
     {
-        return repoContext.HasFiles(searchPattern: "Dockerfile");
+        return repoContext.HasDependabotDirectoriesContaining(
+            fileName: "Dockerfile",
+            shouldRecurse: ShouldRecurseIncludingContainerAndScriptFolders,
+            directories: out directories
+        );
     }
 
-    public static bool HasPython(this in RepoContext repoContext)
+    public static bool HasPython(
+        this in RepoContext repoContext,
+        [NotNullWhen(true)] out IReadOnlyList<string>? directories
+    )
     {
-        return repoContext.HasFiles(searchPattern: "requirements.txt");
-    }
-
-    private static bool HasFiles(this in RepoContext repoContext, string searchPattern)
-    {
-        return repoContext.GetFiles(searchPattern: searchPattern).Any();
+        return repoContext.HasDependabotDirectoriesContaining(
+            fileName: "requirements.txt",
+            shouldRecurse: ShouldRecurseIncludingContainerAndScriptFolders,
+            directories: out directories
+        );
     }
 
     public static bool HasNonStandardGithubActions(this in RepoContext repoContext, string templatePath)
@@ -84,11 +102,6 @@ public static class RepoContextExtensions
         return repoFiles.Except(second: templateFiles, comparer: StringComparer.Ordinal).Any();
     }
 
-    private static IEnumerable<string> GetFiles(this in RepoContext repoContext, string searchPattern)
-    {
-        return GetFiles(basePath: repoContext.WorkingDirectory, searchPattern: searchPattern);
-    }
-
     private static IEnumerable<string> GetFiles(string basePath, string searchPattern)
     {
         return Directory.EnumerateFiles(
@@ -120,15 +133,89 @@ public static class RepoContextExtensions
         [NotNullWhen(true)] out IReadOnlyList<string>? directories
     )
     {
+        return repoContext.HasDependabotDirectoriesContaining(
+            fileName: "package.json",
+            shouldRecurse: ShouldRecurseOutsideIgnoredFolders,
+            directories: out directories
+        );
+    }
+
+    public static bool HasGlobalJson(
+        this in RepoContext repoContext,
+        [NotNullWhen(true)] out IReadOnlyList<string>? directories
+    )
+    {
+        return repoContext.HasDependabotDirectoriesContaining(
+            fileName: "global.json",
+            shouldRecurse: ShouldRecurseOutsideIgnoredFolders,
+            directories: out directories
+        );
+    }
+
+    private static bool HasDependabotDirectoriesContaining(
+        this in RepoContext repoContext,
+        string fileName,
+        FileSystemEnumerable<string>.FindPredicate shouldRecurse,
+        [NotNullWhen(true)] out IReadOnlyList<string>? directories
+    )
+    {
+        // Sort order: ordinal by Dependabot directory, so the generated dependabot.yml is stable between runs
         IReadOnlyList<string> dirs =
         [
             .. repoContext
-                .GetFiles("package.json")
+                .FindFilesNamed(fileName: fileName, shouldRecurse: shouldRecurse)
                 .GetDirectoriesOfFiles()
                 .WithoutPrefix(repoContext.WorkingDirectory.Length)
-                .Select(NormalizeDependabotDirectory),
+                .Select(NormalizeDependabotDirectory)
+                .Order(StringComparer.Ordinal),
         ];
 
+        return HasAnyDirectories(dirs: dirs, directories: out directories);
+    }
+
+    private static IEnumerable<string> FindFilesNamed(
+        this in RepoContext repoContext,
+        string fileName,
+        FileSystemEnumerable<string>.FindPredicate shouldRecurse
+    )
+    {
+        // Prune folders while walking rather than filtering afterwards, so folders shouldRecurse rejects are never read
+        return new FileSystemEnumerable<string>(
+            directory: repoContext.WorkingDirectory,
+            transform: static (ref entry) => entry.ToSpecifiedFullPath(),
+            options: AllDirectoriesOptions
+        )
+        {
+            ShouldRecursePredicate = shouldRecurse,
+            ShouldIncludePredicate = (ref entry) =>
+                !entry.IsDirectory && entry.FileName.Equals(other: fileName, comparisonType: StringComparison.Ordinal),
+        };
+    }
+
+    private static bool ShouldRecurseOutsideIgnoredFolders(ref FileSystemEntry entry)
+    {
+        // Dot-prefixed folders such as .github are never a Dependabot directory for these ecosystems
+        return !IgnoredFolders.IsIgnored(entry.FileName);
+    }
+
+    private static bool ShouldRecurseIncludingContainerAndScriptFolders(ref FileSystemEntry entry)
+    {
+        // Docker and Python files legitimately live in .devcontainer and .github (container actions, workflow scripts)
+        return IsContainerOrScriptToolingFolder(entry.FileName) || !IgnoredFolders.IsIgnored(entry.FileName);
+    }
+
+    private static bool IsContainerOrScriptToolingFolder(in ReadOnlySpan<char> folderName)
+    {
+        // Sort order: alphabetical, ascending, case-insensitive
+        return folderName.Equals(other: ".devcontainer", comparisonType: StringComparison.OrdinalIgnoreCase)
+            || folderName.Equals(other: ".github", comparisonType: StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool HasAnyDirectories(
+        IReadOnlyList<string> dirs,
+        [NotNullWhen(true)] out IReadOnlyList<string>? directories
+    )
+    {
         if (dirs is [])
         {
             directories = null;

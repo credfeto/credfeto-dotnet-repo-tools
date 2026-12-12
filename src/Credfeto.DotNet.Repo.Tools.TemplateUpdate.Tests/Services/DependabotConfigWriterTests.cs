@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using Credfeto.DotNet.Repo.Tools.Models.Packages;
 using Credfeto.DotNet.Repo.Tools.TemplateUpdate.Models;
 using Credfeto.DotNet.Repo.Tools.TemplateUpdate.Services;
@@ -18,6 +19,10 @@ public sealed class DependabotConfigWriterTests : TestBase
         "version: 2",
         "updates:",
     ];
+
+    // libyaml rejects a \u escape in the surrogate range, so a lone surrogate must be written as U+FFFD.
+    private static readonly string ReplacementCharacterEscape =
+        "\\u" + 0xFFFD.ToString(format: "X4", provider: CultureInfo.InvariantCulture);
 
     [Fact]
     public void StartConfigWritesHeader()
@@ -454,6 +459,233 @@ public sealed class DependabotConfigWriterTests : TestBase
                 "        applies-to: security-updates",
                 "        patterns:",
                 "          - \"eslint\"",
+            ],
+            actual: config
+        );
+    }
+
+    [Theory]
+    // Sort order: escape kind (quote, backslash, both, control characters)
+    [InlineData("/odd\"dir", "\"/odd\\\"dir\"")]
+    [InlineData("/odd\\dir", "\"/odd\\\\dir\"")]
+    [InlineData("/a\"b\\c", "\"/a\\\"b\\\\c\"")]
+    [InlineData("/a\tb\nc\rd\u0000e\u007Ff\u0085g", "\"/a\\u0009b\\u000Ac\\u000Dd\\u0000e\\u007Ff\\u0085g\"")]
+    public static void AddBaseConfigEscapesDirectoryAsYamlDoubleQuotedScalar(string directory, string expectedScalar)
+    {
+        List<string> config = DependabotConfigWriter.StartConfig();
+
+        DependabotConfigWriter.AddBaseConfig(
+            config: config,
+            ecoSystem: "nuget",
+            directory: directory,
+            packageTypeLabel: "nuget",
+            reviewer: "credfeto"
+        );
+
+        Assert.Contains(
+            expected: "    directory: " + expectedScalar,
+            collection: config,
+            comparer: StringComparer.Ordinal
+        );
+    }
+
+    [Theory]
+    // Sort order: code point, ascending
+    [InlineData(0x2028, "2028")]
+    [InlineData(0x2029, "2029")]
+    [InlineData(0xFEFF, "FEFF")]
+    public static void AddBaseConfigEscapesYamlLineBreaksAndByteOrderMarkInDirectory(int codePoint, string expectedHex)
+    {
+        List<string> config = DependabotConfigWriter.StartConfig();
+
+        DependabotConfigWriter.AddBaseConfig(
+            config: config,
+            ecoSystem: "nuget",
+            directory: "/a" + (char)codePoint + "b",
+            packageTypeLabel: "nuget",
+            reviewer: "credfeto"
+        );
+
+        Assert.Contains(
+            expected: "    directory: \"/a\\u" + expectedHex + "b\"",
+            collection: config,
+            comparer: StringComparer.Ordinal
+        );
+    }
+
+    [Theory]
+    // Sort order: code point, ascending
+    [InlineData(0x00E9)]
+    [InlineData(0x65E5)]
+    public static void AddBaseConfigKeepsPrintableNonAsciiDirectoryCharactersUnescaped(int codePoint)
+    {
+        List<string> config = DependabotConfigWriter.StartConfig();
+        string directory = "/a" + (char)codePoint + "b";
+
+        DependabotConfigWriter.AddBaseConfig(
+            config: config,
+            ecoSystem: "nuget",
+            directory: directory,
+            packageTypeLabel: "nuget",
+            reviewer: "credfeto"
+        );
+
+        Assert.Contains(
+            expected: "    directory: \"" + directory + "\"",
+            collection: config,
+            comparer: StringComparer.Ordinal
+        );
+    }
+
+    [Theory]
+    // Sort order: code unit, ascending, then suffix (end of value before middle of value)
+    [InlineData(0xD800, "")]
+    [InlineData(0xD800, "b")]
+    [InlineData(0xDBFF, "b")]
+    [InlineData(0xDC00, "")]
+    [InlineData(0xDC00, "b")]
+    [InlineData(0xDFFF, "b")]
+    public static void AddBaseConfigReplacesLoneSurrogateInDirectory(int codeUnit, string suffix)
+    {
+        List<string> config = DependabotConfigWriter.StartConfig();
+
+        DependabotConfigWriter.AddBaseConfig(
+            config: config,
+            ecoSystem: "nuget",
+            directory: "/a" + (char)codeUnit + suffix,
+            packageTypeLabel: "nuget",
+            reviewer: "credfeto"
+        );
+
+        Assert.Contains(
+            expected: "    directory: \"/a" + ReplacementCharacterEscape + suffix + "\"",
+            collection: config,
+            comparer: StringComparer.Ordinal
+        );
+    }
+
+    [Fact]
+    public static void AddBaseConfigReplacesBothHalvesOfReversedSurrogatePairInDirectory()
+    {
+        List<string> config = DependabotConfigWriter.StartConfig();
+
+        DependabotConfigWriter.AddBaseConfig(
+            config: config,
+            ecoSystem: "nuget",
+            directory: "/a" + (char)0xDE00 + (char)0xD83D + "b",
+            packageTypeLabel: "nuget",
+            reviewer: "credfeto"
+        );
+
+        Assert.Contains(
+            expected: "    directory: \"/a" + ReplacementCharacterEscape + ReplacementCharacterEscape + "b\"",
+            collection: config,
+            comparer: StringComparer.Ordinal
+        );
+    }
+
+    [Fact]
+    public static void AddBaseConfigReplacesHighSurrogateFollowedByAnotherHighSurrogateButKeepsTheTrailingPair()
+    {
+        List<string> config = DependabotConfigWriter.StartConfig();
+        string pair = new([(char)0xD83D, (char)0xDE00]);
+
+        DependabotConfigWriter.AddBaseConfig(
+            config: config,
+            ecoSystem: "nuget",
+            directory: "/a" + (char)0xD83D + pair + "b",
+            packageTypeLabel: "nuget",
+            reviewer: "credfeto"
+        );
+
+        Assert.Contains(
+            expected: "    directory: \"/a" + ReplacementCharacterEscape + pair + "b\"",
+            collection: config,
+            comparer: StringComparer.Ordinal
+        );
+    }
+
+    [Fact]
+    public static void AddBaseConfigKeepsValidSurrogatePairInDirectoryUnescaped()
+    {
+        List<string> config = DependabotConfigWriter.StartConfig();
+        string directory = "/a" + (char)0xD83D + (char)0xDE00 + "b";
+
+        DependabotConfigWriter.AddBaseConfig(
+            config: config,
+            ecoSystem: "nuget",
+            directory: directory,
+            packageTypeLabel: "nuget",
+            reviewer: "credfeto"
+        );
+
+        Assert.Contains(
+            expected: "    directory: \"" + directory + "\"",
+            collection: config,
+            comparer: StringComparer.Ordinal
+        );
+    }
+
+    [Fact]
+    public void AddBaseConfigEscapesPackageTypeLabel()
+    {
+        List<string> config = DependabotConfigWriter.StartConfig();
+
+        DependabotConfigWriter.AddBaseConfig(
+            config: config,
+            ecoSystem: "nuget",
+            directory: "/",
+            packageTypeLabel: "odd\"label\\x",
+            reviewer: "credfeto"
+        );
+
+        Assert.Contains(
+            expected: "      - \"odd\\\"label\\\\x\"",
+            collection: config,
+            comparer: StringComparer.Ordinal
+        );
+    }
+
+    [Fact]
+    public void AddIgnoredPackagesEscapesPackageIds()
+    {
+        List<string> config = [];
+
+        DependabotConfigWriter.AddIgnoredPackages(
+            config: config,
+            packages: [ExactPackage("Odd\"Exact"), WildcardPackage("Odd\\Wild")]
+        );
+
+        Assert.Equal(
+            expected:
+            [
+                "    ignore:",
+                "      - dependency-name: \"Odd\\\"Exact\"",
+                "      - dependency-name: \"Odd\\\\Wild.*\"",
+            ],
+            actual: config
+        );
+    }
+
+    [Fact]
+    public void AddGroupsEscapesPatterns()
+    {
+        List<string> config = [];
+
+        DependabotConfigWriter.AddGroups(
+            config: config,
+            groups: [new(Name: "odd", AppliesTo: "version-updates", Patterns: ["a\"b", "c\\d"])]
+        );
+
+        Assert.Equal(
+            expected:
+            [
+                "    groups:",
+                "      odd:",
+                "        applies-to: version-updates",
+                "        patterns:",
+                "          - \"a\\\"b\"",
+                "          - \"c\\\\d\"",
             ],
             actual: config
         );

@@ -225,7 +225,10 @@ public sealed class LabelsBuilder : ILabelsBuilder
         //Log -message "Adding labelConfig $groupName"
 
         //Log -message " - Adding Group with file match"
-        return AppendLf(AppendLf(labeller, $"\"{labelConfig.Name}\":"), BuildAllPathLine(labelConfig));
+        return AppendLf(
+            AppendLf(labeller, $"{YamlScalar.DoubleQuoted(labelConfig.Name)}:"),
+            BuildAllPathLine(labelConfig)
+        );
     }
 
     private static string BuildAllPathLine(in LabelConfig labelConfig)
@@ -263,13 +266,16 @@ public sealed class LabelsBuilder : ILabelsBuilder
     private static StringBuilder AddLabelsWithColor(StringBuilder labelsWithColour, in LabelConfig labelConfig)
     {
         labelsWithColour = AppendLf(
-            AppendLf(labelsWithColour, $"- name: \"{labelConfig.Name}\""),
-            $"  color: \"{labelConfig.Colour}\""
+            AppendLf(labelsWithColour, $"- name: {YamlScalar.DoubleQuoted(labelConfig.Name)}"),
+            $"  color: {YamlScalar.DoubleQuoted(labelConfig.Colour)}"
         );
 
         if (!string.IsNullOrWhiteSpace(labelConfig.Description))
         {
-            labelsWithColour = AppendLf(labelsWithColour, $"  description: \"{labelConfig.Description}\"");
+            labelsWithColour = AppendLf(
+                labelsWithColour,
+                $"  description: {YamlScalar.DoubleQuoted(labelConfig.Description)}"
+            );
         }
 
         return labelsWithColour;

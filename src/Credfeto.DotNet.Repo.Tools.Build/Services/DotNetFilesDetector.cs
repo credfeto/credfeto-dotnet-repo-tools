@@ -3,14 +3,26 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using System.IO.Enumeration;
 using System.Threading;
 using System.Threading.Tasks;
 using Credfeto.DotNet.Repo.Tools.Build.Interfaces;
+using Credfeto.DotNet.Repo.Tools.Extensions;
 
 namespace Credfeto.DotNet.Repo.Tools.Build.Services;
 
 public sealed class DotNetFilesDetector : IDotNetFilesDetector
 {
+    // Matches what Directory.GetFiles did before pruning: case-insensitive on Windows/macOS, case-sensitive on Linux
+    private static readonly bool IgnoreFileNameCase = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS();
+
+    private static readonly EnumerationOptions AllDirectoriesOptions = new()
+    {
+        RecurseSubdirectories = true,
+        IgnoreInaccessible = false,
+        AttributesToSkip = default,
+    };
+
     public ValueTask<DotNetFiles> FindAsync(string baseFolder, CancellationToken cancellationToken)
     {
         string sourceFolder = BuildSourceFolder(baseFolder);
@@ -21,6 +33,8 @@ public sealed class DotNetFilesDetector : IDotNetFilesDetector
         }
 
         cancellationToken.ThrowIfCancellationRequested();
+
+        // Sort order: patterns alphabetical, ascending, case-insensitive; results in file system enumeration order, *.sln matches before *.slnx
         IReadOnlyList<string> foundSolutions = GetFiles(basePath: sourceFolder, "*.sln", "*.slnx");
 
         if (foundSolutions is [])
@@ -66,10 +80,26 @@ public sealed class DotNetFilesDetector : IDotNetFilesDetector
 
     private static IReadOnlyList<string> GetFiles(string basePath, string searchPattern)
     {
-        return Directory.GetFiles(
-            path: basePath,
-            searchPattern: searchPattern,
-            searchOption: SearchOption.AllDirectories
-        );
+        // Prune ignored folders while walking rather than filtering afterwards, so solutions and projects in
+        // node_modules, build output, git metadata or worktree copies are never read or reported
+        // Sort order: file system enumeration order
+        return
+        [
+            .. new FileSystemEnumerable<string>(
+                directory: basePath,
+                transform: static (ref entry) => entry.ToSpecifiedFullPath(),
+                options: AllDirectoriesOptions
+            )
+            {
+                ShouldRecursePredicate = static (ref entry) => !IgnoredFolders.IsIgnored(entry.FileName),
+                ShouldIncludePredicate = (ref entry) =>
+                    !entry.IsDirectory
+                    && FileSystemName.MatchesSimpleExpression(
+                        expression: searchPattern,
+                        name: entry.FileName,
+                        ignoreCase: IgnoreFileNameCase
+                    ),
+            },
+        ];
     }
 }

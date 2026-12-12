@@ -45,9 +45,8 @@ public sealed class DotNetBuildArgumentsTests : TestBase
     {
         IReadOnlyList<string> arguments = DotNetBuildArguments.Test();
 
-        Assert.DoesNotContain(
-            collection: arguments,
-            filter: argument => argument.Contains(value: '"', comparisonType: StringComparison.Ordinal)
+        Assert.DoesNotContain(collection: arguments, filter: argument =>
+            argument.Contains(value: '"', comparisonType: StringComparison.Ordinal)
         );
 
         int index = IndexOf(arguments: arguments, value: "--filter-not-namespace");
@@ -56,6 +55,7 @@ public sealed class DotNetBuildArgumentsTests : TestBase
     }
 
     [Theory]
+    // Sort order: false, then true
     [InlineData(false, "--nowarn:NU1802")]
     [InlineData(true, "--nowarn:NU1802;NU1901;NU1902;NU1903;NU1904")]
     public static void BuildIncludesNoWarnForReleaseMode(bool preRelease, string expected)
@@ -70,9 +70,8 @@ public sealed class DotNetBuildArgumentsTests : TestBase
     {
         IReadOnlyList<string> arguments = DotNetBuildArguments.Publish(framework: null, preRelease: false);
 
-        Assert.DoesNotContain(
-            collection: arguments,
-            filter: argument => argument.StartsWith(value: "--framework:", comparisonType: StringComparison.Ordinal)
+        Assert.DoesNotContain(collection: arguments, filter: argument =>
+            argument.StartsWith(value: "--framework:", comparisonType: StringComparison.Ordinal)
         );
     }
 
@@ -85,10 +84,12 @@ public sealed class DotNetBuildArgumentsTests : TestBase
     }
 
     [Theory]
+    // Sort order: false, then true
     [InlineData(false)]
     [InlineData(true)]
     public static void NoCommandContainsEmptyArguments(bool preRelease)
     {
+        // Sort order: the order a build runs the commands in
         IReadOnlyList<IReadOnlyList<string>> commands =
         [
             DotNetBuildArguments.BuildServerShutdown(),

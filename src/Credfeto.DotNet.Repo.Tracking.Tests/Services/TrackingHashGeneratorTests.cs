@@ -130,11 +130,16 @@ public sealed class TrackingHashGeneratorTests : LoggingFolderCleanupTestBase
     }
 
     [Theory]
-    [InlineData("obj", "test.csproj.nuget.g.props")]
-    [InlineData("bin", "whatever.props")]
+    // Sort order: alphabetical by first argument, then second, ascending, case-insensitive
     [InlineData(".git", "some.props")]
-    [InlineData("src/Example/obj", "Example.csproj.nuget.g.props")]
+    [InlineData("bin", "whatever.props")]
+    [InlineData("BIN", "whatever.props")]
+    [InlineData("node_modules", "package.props")]
+    [InlineData("Node_Modules", "package.props")]
+    [InlineData("obj", "test.csproj.nuget.g.props")]
     [InlineData("src/Example/bin", "Example.props")]
+    [InlineData("src/Example/node_modules/some-package", "global.json")]
+    [InlineData("src/Example/obj", "Example.csproj.nuget.g.props")]
     public async Task GenerateTrackingHashAsyncIgnoresFilesInExcludedDirectoriesAsync(
         string relativeDirectory,
         string fileName
@@ -199,12 +204,20 @@ public sealed class TrackingHashGeneratorTests : LoggingFolderCleanupTestBase
         Assert.NotEqual(expected: firstHash, actual: secondHash, comparer: StringComparer.Ordinal);
     }
 
-    [Fact]
-    public async Task GenerateTrackingHashAsyncChangesWhenFileInNonExcludedSubdirectoryChangesAsync()
+    [Theory]
+    // Sort order: alphabetical, ascending, case-insensitive
+    [InlineData(".config")]
+    [InlineData(".github")]
+    [InlineData("src/Example")]
+    public async Task GenerateTrackingHashAsyncChangesWhenFileInNonExcludedSubdirectoryChangesAsync(
+        string relativeDirectory
+    )
     {
-        // Files in ordinary subdirectories (not obj/, bin/ or .git/) must still be hashed.
+        // Files in ordinary subdirectories (not obj/, bin/, node_modules/ or .git/) must still be hashed.
+        // Dot-prefixed folders other than .git hold tracked content, so a change there must
+        // still change the hash rather than let the tracking cache skip the repository.
         string workDir = this.CreateWorkDir();
-        string subDirectory = Path.Combine(path1: workDir, path2: "src", path3: "Example");
+        string subDirectory = Path.Combine(path1: workDir, path2: relativeDirectory);
         Directory.CreateDirectory(subDirectory);
 
         await this.WriteFileAsync(directory: subDirectory, fileName: "Example.props", contents: "<Project />");

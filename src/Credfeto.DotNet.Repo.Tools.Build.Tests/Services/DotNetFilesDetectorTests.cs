@@ -1,4 +1,6 @@
+using System;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Credfeto.DotNet.Repo.Tools.Build.Interfaces;
@@ -69,6 +71,7 @@ public sealed class DotNetFilesDetectorTests : LoggingFolderCleanupTestBase
         Assert.True(condition: result.HasProjects, userMessage: "Should have projects");
         Assert.True(condition: result.HasSolutionsAndProjects, userMessage: "Should have solutions and projects");
 
+        // Sort order (both lists): as returned by FindAsync
         Assert.Equal([solution], actual: result.Solutions);
         Assert.Equal([project], actual: result.Projects);
     }
@@ -140,5 +143,149 @@ public sealed class DotNetFilesDetectorTests : LoggingFolderCleanupTestBase
         Assert.False(condition: result.HasSolutions, userMessage: "Should not have solutions");
         Assert.False(condition: result.HasProjects, userMessage: "Should not have projects");
         Assert.False(condition: result.HasSolutionsAndProjects, userMessage: "Should not have projects");
+    }
+
+    [Theory]
+    // Sort order: alphabetical, ascending, case-insensitive
+    [InlineData(".claude/worktrees/copy/src")]
+    [InlineData(".git")]
+    [InlineData(".vs")]
+    [InlineData("bin")]
+    [InlineData("Bin")]
+    [InlineData("Nested/bin/Release")]
+    [InlineData("node_modules")]
+    [InlineData("Node_Modules")]
+    [InlineData("obj")]
+    [InlineData("OBJ")]
+    public async Task ShouldIgnoreSolutionsAndProjectsInIgnoredFoldersAsync(string ignoredFolder)
+    {
+        CancellationToken cancellationToken = this.CancellationToken();
+
+        string baseFolder = Path.Combine(path1: this.TempFolder, path2: "src");
+        string decoyFolder = Path.Combine(path1: baseFolder, path2: ignoredFolder);
+        Directory.CreateDirectory(decoyFolder);
+
+        string solution = Path.Combine(path1: baseFolder, path2: "Test.sln");
+        string project = Path.Combine(path1: baseFolder, path2: "Test.csproj");
+
+        // Sort order: alphabetical by file name, ascending, case-insensitive
+        await WriteFilesAsync(
+            [
+                Path.Combine(path1: decoyFolder, path2: "Decoy.csproj"),
+                Path.Combine(path1: decoyFolder, path2: "Decoy.sln"),
+                Path.Combine(path1: decoyFolder, path2: "Decoy.slnx"),
+                project,
+                solution,
+            ],
+            cancellationToken: cancellationToken
+        );
+
+        DotNetFiles result = await this._dotNetFilesDetector.FindAsync(
+            baseFolder: this.TempFolder,
+            cancellationToken: cancellationToken
+        );
+
+        // Sort order (both lists): as returned by FindAsync
+        Assert.Equal([solution], actual: result.Solutions);
+        Assert.Equal([project], actual: result.Projects);
+    }
+
+    [Fact]
+    public async Task ShouldNotHaveSolutionsWhenOnlyInIgnoredFolderAsync()
+    {
+        CancellationToken cancellationToken = this.CancellationToken();
+
+        string decoyFolder = Path.Combine(path1: this.TempFolder, path2: "src", path3: "node_modules");
+        Directory.CreateDirectory(decoyFolder);
+
+        // Sort order: alphabetical by file name, ascending, case-insensitive
+        await WriteFilesAsync(
+            [
+                Path.Combine(path1: decoyFolder, path2: "Decoy.csproj"),
+                Path.Combine(path1: decoyFolder, path2: "Decoy.sln"),
+            ],
+            cancellationToken: cancellationToken
+        );
+
+        DotNetFiles result = await this._dotNetFilesDetector.FindAsync(
+            baseFolder: this.TempFolder,
+            cancellationToken: cancellationToken
+        );
+
+        Assert.False(condition: result.HasSolutions, userMessage: "Should not have solutions");
+        Assert.False(condition: result.HasProjects, userMessage: "Should not have projects");
+    }
+
+    [Fact]
+    public async Task ShouldFindProjectsInFoldersWhoseNamesOnlyStartWithIgnoredNamesAsync()
+    {
+        CancellationToken cancellationToken = this.CancellationToken();
+
+        string baseFolder = Path.Combine(path1: this.TempFolder, path2: "src");
+        string binariesFolder = Path.Combine(path1: baseFolder, path2: "Binaries");
+        string objectsFolder = Path.Combine(path1: baseFolder, path2: "Objects.Tests");
+        string dottedFolder = Path.Combine(path1: baseFolder, path2: "Test.Project");
+        Directory.CreateDirectory(binariesFolder);
+        Directory.CreateDirectory(objectsFolder);
+        Directory.CreateDirectory(dottedFolder);
+
+        string solution = Path.Combine(path1: baseFolder, path2: "Test.sln");
+        string binariesProject = Path.Combine(path1: binariesFolder, path2: "Binaries.csproj");
+        string objectsProject = Path.Combine(path1: objectsFolder, path2: "Objects.Tests.csproj");
+        string dottedProject = Path.Combine(path1: dottedFolder, path2: "Test.Project.csproj");
+
+        // Sort order: alphabetical by file name, ascending, case-insensitive
+        await WriteFilesAsync(
+            [binariesProject, objectsProject, dottedProject, solution],
+            cancellationToken: cancellationToken
+        );
+
+        DotNetFiles result = await this._dotNetFilesDetector.FindAsync(
+            baseFolder: this.TempFolder,
+            cancellationToken: cancellationToken
+        );
+
+        // Sort order: as returned by FindAsync
+        Assert.Equal([solution], actual: result.Solutions);
+
+        // Sort order: ordinal by path, matching the ordered actual list
+        Assert.Equal(
+            expected: [binariesProject, objectsProject, dottedProject],
+            actual: result.Projects.Order(StringComparer.Ordinal),
+            comparer: StringComparer.Ordinal
+        );
+    }
+
+    [Fact]
+    public async Task ShouldFindFilesWhenBaseFolderIsInsideIgnoredFolderAsync()
+    {
+        CancellationToken cancellationToken = this.CancellationToken();
+
+        string repoFolder = Path.Combine(path1: this.TempFolder, path2: ".claude", path3: "worktrees", path4: "copy");
+        string baseFolder = Path.Combine(path1: repoFolder, path2: "src");
+        Directory.CreateDirectory(baseFolder);
+
+        string solution = Path.Combine(path1: baseFolder, path2: "Test.sln");
+        string project = Path.Combine(path1: baseFolder, path2: "Test.csproj");
+
+        // Sort order: alphabetical by file name, ascending, case-insensitive
+        await WriteFilesAsync([project, solution], cancellationToken: cancellationToken);
+
+        DotNetFiles result = await this._dotNetFilesDetector.FindAsync(
+            baseFolder: repoFolder,
+            cancellationToken: cancellationToken
+        );
+
+        // Sort order (both lists): as returned by FindAsync
+        Assert.Equal([solution], actual: result.Solutions);
+        Assert.Equal([project], actual: result.Projects);
+    }
+
+    private static async Task WriteFilesAsync(string[] files, CancellationToken cancellationToken)
+    {
+        foreach (string file in files)
+        {
+            await File.WriteAllTextAsync(path: file, contents: "Content", cancellationToken: cancellationToken);
+        }
     }
 }

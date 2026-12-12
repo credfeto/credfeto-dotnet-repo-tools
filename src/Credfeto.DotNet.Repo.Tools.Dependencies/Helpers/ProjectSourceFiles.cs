@@ -2,15 +2,18 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Credfeto.DotNet.Repo.Tools.Extensions;
 
 namespace Credfeto.DotNet.Repo.Tools.Dependencies.Helpers;
 
 public static class ProjectSourceFiles
 {
+    // Sort order: primary separator, then the alternate separator
     private static readonly char[] DirectorySeparators = [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar];
 
     public static IReadOnlyList<string> Find(string projectFolder, string searchPattern)
     {
+        // Sort order: file system enumeration order
         return
         [
             .. Directory
@@ -19,11 +22,11 @@ public static class ProjectSourceFiles
                     searchPattern: searchPattern,
                     searchOption: SearchOption.AllDirectories
                 )
-                .Where(file => !IsBuildOutput(projectFolder: projectFolder, file: file)),
+                .Where(file => !IsInIgnoredFolder(projectFolder: projectFolder, file: file)),
         ];
     }
 
-    public static bool IsBuildOutput(string projectFolder, string file)
+    public static bool IsInIgnoredFolder(string projectFolder, string file)
     {
         string? relativeFolder = Path.GetDirectoryName(Path.GetRelativePath(relativeTo: projectFolder, path: file));
 
@@ -34,12 +37,6 @@ public static class ProjectSourceFiles
 
         return relativeFolder
             .Split(separator: DirectorySeparators, options: StringSplitOptions.RemoveEmptyEntries)
-            .Any(IsBuildOutputFolderName);
-    }
-
-    private static bool IsBuildOutputFolderName(string folderName)
-    {
-        return StringComparer.OrdinalIgnoreCase.Equals(x: folderName, y: "obj")
-            || StringComparer.OrdinalIgnoreCase.Equals(x: folderName, y: "bin");
+            .Any(folderName => IgnoredFolders.IsIgnored(folderName.AsSpan()));
     }
 }

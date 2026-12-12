@@ -100,7 +100,7 @@ public static class DependabotConfigWriter
 
         config.AddRange([
             $"  - package-ecosystem: {ecoSystem}",
-            $"    directory: \"{directory}\"",
+            $"    directory: {YamlScalar.DoubleQuoted(directory)}",
             "    schedule:",
             "      interval: daily",
             "      time: \"03:00\"",
@@ -111,7 +111,7 @@ public static class DependabotConfigWriter
             "    commit-message:",
             "      prefix: \"[Dependencies]\"",
             "    labels:",
-            $"      - \"{packageTypeLabel}\"",
+            $"      - {YamlScalar.DoubleQuoted(packageTypeLabel)}",
             "      - \"dependencies\"",
             "      - \"Changelog Not Required\"",
         ]);
@@ -140,8 +140,8 @@ public static class DependabotConfigWriter
         config.AddRange(
             packagesToAdd.Select(package =>
                 package.ExactMatch
-                    ? $"      - dependency-name: \"{package.PackageId}\""
-                    : $"      - dependency-name: \"{package.PackageId}.*\""
+                    ? $"      - dependency-name: {YamlScalar.DoubleQuoted(package.PackageId)}"
+                    : $"      - dependency-name: {YamlScalar.DoubleQuoted(package.PackageId + ".*")}"
             )
         );
     }
@@ -160,7 +160,7 @@ public static class DependabotConfigWriter
             config.Add($"      {group.Name}:");
             config.Add($"        applies-to: {group.AppliesTo}");
             config.Add("        patterns:");
-            config.AddRange(group.Patterns.Select(pattern => $"          - \"{pattern}\""));
+            config.AddRange(group.Patterns.Select(pattern => $"          - {YamlScalar.DoubleQuoted(pattern)}"));
         }
     }
 

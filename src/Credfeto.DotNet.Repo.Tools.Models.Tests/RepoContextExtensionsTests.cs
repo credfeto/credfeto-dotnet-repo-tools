@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading.Tasks;
 using Credfeto.DotNet.Repo.Tools.Git.Interfaces;
 using FunFair.Test.Common;
 using NSubstitute;
@@ -10,6 +11,9 @@ namespace Credfeto.DotNet.Repo.Tools.Models.Tests;
 
 public sealed class RepoContextExtensionsTests : LoggingFolderCleanupTestBase
 {
+    private const string DockerfileName = "Dockerfile";
+    private const string RequirementsFileName = "requirements.txt";
+
     public RepoContextExtensionsTests(ITestOutputHelper output)
         : base(output) { }
 
@@ -29,12 +33,13 @@ public sealed class RepoContextExtensionsTests : LoggingFolderCleanupTestBase
     }
 
     [Theory]
-    [InlineData("git@github.com:example/foo-template.git")]
+    // Sort order: alphabetical, ascending, case-insensitive
     [InlineData("git@github.com:example/foo-template")]
-    [InlineData("https://github.com/example/foo-template.git")]
+    [InlineData("git@github.com:example/foo-template.git")]
     [InlineData("https://github.com/example/foo-template")]
-    [InlineData("https://github.com/example/foo-template/")]
+    [InlineData("https://github.com/example/foo-template.git")]
     [InlineData("https://github.com/example/Foo-Template.GIT")]
+    [InlineData("https://github.com/example/foo-template/")]
     public void IsTemplateRepoReturnsTrueWhenRepoNameEndsWithTemplate(string clonePath)
     {
         RepoContext context = this.CreateContext(clonePath: clonePath);
@@ -43,14 +48,15 @@ public sealed class RepoContextExtensionsTests : LoggingFolderCleanupTestBase
     }
 
     [Theory]
-    [InlineData("git@github.com:example/foo.git")]
-    [InlineData("https://github.com/example/foo")]
-    [InlineData("git@github.com:example/foo-templates.git")]
-    [InlineData("git@github.com:example/template-foo.git")]
-    [InlineData("git@github.com:example/footemplate.git")]
-    [InlineData("git@github.com:example/foo-template-tools.git")]
-    [InlineData("git@github.com:template/repo.git")]
+    // Sort order: alphabetical, ascending, case-insensitive
     [InlineData("")]
+    [InlineData("git@github.com:example/foo-template-tools.git")]
+    [InlineData("git@github.com:example/foo-templates.git")]
+    [InlineData("git@github.com:example/foo.git")]
+    [InlineData("git@github.com:example/footemplate.git")]
+    [InlineData("git@github.com:example/template-foo.git")]
+    [InlineData("git@github.com:template/repo.git")]
+    [InlineData("https://github.com/example/foo")]
     public void IsTemplateRepoReturnsFalseWhenRepoNameDoesNotEndWithTemplate(string clonePath)
     {
         RepoContext context = this.CreateContext(clonePath: clonePath);
@@ -59,8 +65,9 @@ public sealed class RepoContextExtensionsTests : LoggingFolderCleanupTestBase
     }
 
     [Theory]
-    [InlineData(true)]
+    // Sort order: false, then true
     [InlineData(false)]
+    [InlineData(true)]
     public void HasSubModulesDelegatesToRepository(bool hasSubmodules)
     {
         IGitRepository repository = GetSubstitute<IGitRepository>();
@@ -69,39 +76,6 @@ public sealed class RepoContextExtensionsTests : LoggingFolderCleanupTestBase
         RepoContext context = this.CreateContext(repository);
 
         Assert.Equal(expected: hasSubmodules, actual: context.HasSubModules());
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void HasDockerFilesDelegatesToDockerfilePresence(bool dockerfilePresent)
-    {
-        if (dockerfilePresent)
-        {
-            File.WriteAllText(
-                path: Path.Combine(path1: this.TempFolder, path2: "Dockerfile"),
-                contents: "FROM scratch"
-            );
-        }
-
-        RepoContext context = this.CreateContext();
-
-        Assert.Equal(expected: dockerfilePresent, actual: context.HasDockerFiles());
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void HasPythonDelegatesToRequirementsPresence(bool requirementsPresent)
-    {
-        if (requirementsPresent)
-        {
-            File.WriteAllText(path: Path.Combine(path1: this.TempFolder, path2: "requirements.txt"), contents: "");
-        }
-
-        RepoContext context = this.CreateContext();
-
-        Assert.Equal(expected: requirementsPresent, actual: context.HasPython());
     }
 
     private (string RepoDir, string TemplateDir) CreateRepoAndTemplateDirs()
@@ -223,5 +197,455 @@ public sealed class RepoContextExtensionsTests : LoggingFolderCleanupTestBase
             collection: directories,
             comparer: StringComparer.Ordinal
         );
+    }
+
+    [Fact]
+    public async Task HasNpmAndYarnReturnsDirectoriesSortedOrdinallyRegardlessOfCreationOrder()
+    {
+        await this.CreateFileAsync(relativeDirectory: "tools", fileName: "package.json");
+        await this.CreateFileAsync(relativeDirectory: "alpha", fileName: "package.json");
+        await this.CreateFileAsync(
+            relativeDirectory: Path.Combine(path1: "src", path2: "Nested"),
+            fileName: "package.json"
+        );
+        await this.CreateFileAsync(relativeDirectory: "Zeta", fileName: "package.json");
+        await this.CreateFileAsync(relativeDirectory: "mid", fileName: "package.json");
+        await this.CreateFileAsync(relativeDirectory: "src", fileName: "package.json");
+        await this.CreateFileAsync(relativeDirectory: "Beta", fileName: "package.json");
+        await this.CreateFileAsync(relativeDirectory: string.Empty, fileName: "package.json");
+
+        RepoContext context = this.CreateContext();
+
+        bool result = context.HasNpmAndYarn(out IReadOnlyList<string>? directories);
+
+        Assert.True(condition: result, userMessage: "Should have npm/yarn");
+        // Sort order: ordinal, as returned by HasNpmAndYarn
+        IReadOnlyList<string> expected = ["/", "/Beta", "/Zeta", "/alpha", "/mid", "/src", "/src/Nested", "/tools"];
+        Assert.Equal(expected: expected, actual: directories);
+    }
+
+    [Theory]
+    // Sort order: alphabetical, ascending, case-insensitive
+    [InlineData(".claude/worktrees/x/src")]
+    [InlineData(".devcontainer")]
+    [InlineData(".git")]
+    [InlineData(".github")]
+    [InlineData(".vs")]
+    [InlineData("Bin")]
+    [InlineData("bin")]
+    [InlineData("NODE_MODULES")]
+    [InlineData("node_modules")]
+    [InlineData("Obj")]
+    [InlineData("obj")]
+    public async Task HasNpmAndYarnIgnoresPackageJsonUnderIgnoredFoldersAsync(string ignoredFolder)
+    {
+        await this.CreateFileAsync(relativeDirectory: "web", fileName: "package.json");
+        await this.CreateFileAsync(relativeDirectory: ignoredFolder, fileName: "package.json");
+        await this.CreateFileAsync(
+            relativeDirectory: Path.Combine(path1: "web", path2: ignoredFolder, path3: "some-package"),
+            fileName: "package.json"
+        );
+
+        RepoContext context = this.CreateContext();
+
+        bool result = context.HasNpmAndYarn(out IReadOnlyList<string>? directories);
+
+        Assert.True(condition: result, userMessage: "Should have npm/yarn");
+        // Sort order: ordinal, as returned by HasNpmAndYarn
+        IReadOnlyList<string> expected = ["/web"];
+        Assert.Equal(expected: expected, actual: directories);
+    }
+
+    private static bool HasContainerOrScriptFiles(
+        in RepoContext context,
+        string fileName,
+        out IReadOnlyList<string>? directories
+    )
+    {
+        return fileName switch
+        {
+            DockerfileName => context.HasDockerFiles(out directories),
+            RequirementsFileName => context.HasPython(out directories),
+            _ => throw new ArgumentOutOfRangeException(
+                paramName: nameof(fileName),
+                actualValue: fileName,
+                message: "Not a Docker or Python dependency file"
+            ),
+        };
+    }
+
+    [Theory]
+    // Sort order: alphabetical, ascending, case-insensitive
+    [InlineData(DockerfileName)]
+    [InlineData(RequirementsFileName)]
+    public void HasContainerOrScriptFilesReturnsFalseWhenFileAbsent(string fileName)
+    {
+        RepoContext context = this.CreateContext();
+
+        bool result = HasContainerOrScriptFiles(
+            context: context,
+            fileName: fileName,
+            directories: out IReadOnlyList<string>? directories
+        );
+
+        Assert.False(condition: result, userMessage: "Should not find " + fileName);
+        Assert.Null(directories);
+    }
+
+    [Theory]
+    // Sort order: alphabetical, ascending, case-insensitive
+    [InlineData(DockerfileName)]
+    [InlineData(RequirementsFileName)]
+    public async Task HasContainerOrScriptFilesReturnsRootDirectoryWhenFileAtRootAsync(string fileName)
+    {
+        await this.CreateFileAsync(relativeDirectory: string.Empty, fileName: fileName);
+
+        RepoContext context = this.CreateContext();
+
+        bool result = HasContainerOrScriptFiles(
+            context: context,
+            fileName: fileName,
+            directories: out IReadOnlyList<string>? directories
+        );
+
+        Assert.True(condition: result, userMessage: "Should find " + fileName);
+        // Sort order: ordinal, as returned by HasDockerFiles and HasPython
+        IReadOnlyList<string> expected = ["/"];
+        Assert.Equal(expected: expected, actual: directories);
+    }
+
+    [Theory]
+    // Sort order: alphabetical, ascending, case-insensitive
+    [InlineData(DockerfileName)]
+    [InlineData(RequirementsFileName)]
+    public async Task HasContainerOrScriptFilesReturnsNestedDirectoryWithForwardSlashesAsync(string fileName)
+    {
+        await this.CreateFileAsync(relativeDirectory: Path.Combine(path1: "src", path2: "Service"), fileName: fileName);
+
+        RepoContext context = this.CreateContext();
+
+        bool result = HasContainerOrScriptFiles(
+            context: context,
+            fileName: fileName,
+            directories: out IReadOnlyList<string>? directories
+        );
+
+        Assert.True(condition: result, userMessage: "Should find a nested " + fileName);
+        // Sort order: ordinal, as returned by HasDockerFiles and HasPython
+        IReadOnlyList<string> expected = ["/src/Service"];
+        Assert.Equal(expected: expected, actual: directories);
+    }
+
+    [Theory]
+    // Sort order: alphabetical, ascending, case-insensitive
+    [InlineData(DockerfileName)]
+    [InlineData(RequirementsFileName)]
+    public async Task HasContainerOrScriptFilesReturnsDirectoriesSortedOrdinallyRegardlessOfCreationOrderAsync(
+        string fileName
+    )
+    {
+        await this.CreateFileAsync(relativeDirectory: "tools", fileName: fileName);
+        await this.CreateFileAsync(relativeDirectory: "alpha", fileName: fileName);
+        await this.CreateFileAsync(
+            relativeDirectory: Path.Combine(path1: ".github", path2: "actions", path3: "x"),
+            fileName: fileName
+        );
+        await this.CreateFileAsync(relativeDirectory: "Beta", fileName: fileName);
+        await this.CreateFileAsync(relativeDirectory: ".devcontainer", fileName: fileName);
+        await this.CreateFileAsync(relativeDirectory: string.Empty, fileName: fileName);
+
+        RepoContext context = this.CreateContext();
+
+        bool result = HasContainerOrScriptFiles(
+            context: context,
+            fileName: fileName,
+            directories: out IReadOnlyList<string>? directories
+        );
+
+        Assert.True(condition: result, userMessage: "Should find " + fileName);
+        // Sort order: ordinal, as returned by HasDockerFiles and HasPython
+        IReadOnlyList<string> expected = ["/", "/.devcontainer", "/.github/actions/x", "/Beta", "/alpha", "/tools"];
+        Assert.Equal(expected: expected, actual: directories);
+    }
+
+    [Theory]
+    // Sort order: file name, then folder, each alphabetical, ascending, case-insensitive
+    [InlineData(DockerfileName, ".devcontainer", "/.devcontainer")]
+    [InlineData(DockerfileName, ".github/actions/x", "/.github/actions/x")]
+    [InlineData(DockerfileName, ".GitHub/actions/x", "/.GitHub/actions/x")]
+    [InlineData(RequirementsFileName, ".devcontainer", "/.devcontainer")]
+    [InlineData(RequirementsFileName, ".github/scripts", "/.github/scripts")]
+    public async Task HasContainerOrScriptFilesFindsFileInContainerToolingFoldersAsync(
+        string fileName,
+        string toolingFolder,
+        string expectedDirectory
+    )
+    {
+        await this.CreateFileAsync(relativeDirectory: toolingFolder, fileName: fileName);
+
+        RepoContext context = this.CreateContext();
+
+        bool result = HasContainerOrScriptFiles(
+            context: context,
+            fileName: fileName,
+            directories: out IReadOnlyList<string>? directories
+        );
+
+        Assert.True(condition: result, userMessage: "Should find " + fileName + " under " + toolingFolder);
+        // Sort order: ordinal, as returned by HasDockerFiles and HasPython
+        IReadOnlyList<string> expected = [expectedDirectory];
+        Assert.Equal(expected: expected, actual: directories);
+    }
+
+    [Theory]
+    // Sort order: file name, then folder, each alphabetical, ascending, case-insensitive
+    [InlineData(DockerfileName, ".claude/worktrees/x/src")]
+    [InlineData(DockerfileName, ".git")]
+    [InlineData(DockerfileName, ".idea")]
+    [InlineData(DockerfileName, ".vs")]
+    [InlineData(DockerfileName, "Bin")]
+    [InlineData(DockerfileName, "bin")]
+    [InlineData(DockerfileName, "NODE_MODULES")]
+    [InlineData(DockerfileName, "node_modules")]
+    [InlineData(DockerfileName, "Obj")]
+    [InlineData(DockerfileName, "obj")]
+    [InlineData(RequirementsFileName, ".claude/worktrees/x/src")]
+    [InlineData(RequirementsFileName, ".git")]
+    [InlineData(RequirementsFileName, ".idea")]
+    [InlineData(RequirementsFileName, ".vs")]
+    [InlineData(RequirementsFileName, "Bin")]
+    [InlineData(RequirementsFileName, "bin")]
+    [InlineData(RequirementsFileName, "NODE_MODULES")]
+    [InlineData(RequirementsFileName, "node_modules")]
+    [InlineData(RequirementsFileName, "Obj")]
+    [InlineData(RequirementsFileName, "obj")]
+    public async Task HasContainerOrScriptFilesIgnoresFileUnderIgnoredFoldersAsync(
+        string fileName,
+        string ignoredFolder
+    )
+    {
+        await this.CreateFileAsync(relativeDirectory: "src", fileName: fileName);
+        await this.CreateFileAsync(relativeDirectory: ignoredFolder, fileName: fileName);
+        await this.CreateFileAsync(
+            relativeDirectory: Path.Combine(path1: "src", path2: ignoredFolder, path3: "Debug"),
+            fileName: fileName
+        );
+
+        RepoContext context = this.CreateContext();
+
+        bool result = HasContainerOrScriptFiles(
+            context: context,
+            fileName: fileName,
+            directories: out IReadOnlyList<string>? directories
+        );
+
+        Assert.True(condition: result, userMessage: "Should find " + fileName + " under src");
+        // Sort order: ordinal, as returned by HasDockerFiles and HasPython
+        IReadOnlyList<string> expected = ["/src"];
+        Assert.Equal(expected: expected, actual: directories);
+    }
+
+    [Theory]
+    // Sort order: file name, then lookalike, each alphabetical, ascending, case-insensitive
+    [InlineData(DockerfileName, "app.Dockerfile")]
+    [InlineData(DockerfileName, "dockerfile")]
+    [InlineData(DockerfileName, "Dockerfile.dev")]
+    [InlineData(RequirementsFileName, "dev-requirements.txt")]
+    [InlineData(RequirementsFileName, "requirements-dev.txt")]
+    [InlineData(RequirementsFileName, "Requirements.txt")]
+    public async Task HasContainerOrScriptFilesMatchesOnlyTheExactFileNameAsync(
+        string fileName,
+        string lookalikeFileName
+    )
+    {
+        await this.CreateFileAsync(relativeDirectory: "src", fileName: lookalikeFileName);
+
+        RepoContext context = this.CreateContext();
+
+        bool result = HasContainerOrScriptFiles(
+            context: context,
+            fileName: fileName,
+            directories: out IReadOnlyList<string>? directories
+        );
+
+        Assert.False(condition: result, userMessage: "Should not treat " + lookalikeFileName + " as " + fileName);
+        Assert.Null(directories);
+    }
+
+    private Task CreateGlobalJsonAsync(string relativeDirectory)
+    {
+        return this.CreateFileAsync(relativeDirectory: relativeDirectory, fileName: "global.json");
+    }
+
+    private Task CreateFileAsync(string relativeDirectory, string fileName)
+    {
+        string directory = Path.Combine(path1: this.TempFolder, path2: relativeDirectory);
+        Directory.CreateDirectory(directory);
+
+        return File.WriteAllTextAsync(
+            path: Path.Combine(path1: directory, path2: fileName),
+            contents: "{}",
+            cancellationToken: this.CancellationToken()
+        );
+    }
+
+    [Fact]
+    public void HasGlobalJsonReturnsFalseWhenNoGlobalJsonPresent()
+    {
+        RepoContext context = this.CreateContext();
+
+        bool result = context.HasGlobalJson(out IReadOnlyList<string>? directories);
+
+        Assert.False(condition: result, userMessage: "Should not have global.json");
+        Assert.Null(directories);
+    }
+
+    [Fact]
+    public async Task HasGlobalJsonReturnsRootDirectoryWhenGlobalJsonAtRoot()
+    {
+        await this.CreateGlobalJsonAsync(string.Empty);
+
+        RepoContext context = this.CreateContext();
+
+        bool result = context.HasGlobalJson(out IReadOnlyList<string>? directories);
+
+        Assert.True(condition: result, userMessage: "Should have global.json");
+        // Sort order: ordinal, as returned by HasGlobalJson
+        IReadOnlyList<string> expected = ["/"];
+        Assert.Equal(expected: expected, actual: directories);
+    }
+
+    [Fact]
+    public async Task HasGlobalJsonReturnsNestedDirectoriesSortedOrdinally()
+    {
+        await this.CreateGlobalJsonAsync("tools");
+        await this.CreateGlobalJsonAsync("alpha");
+        await this.CreateGlobalJsonAsync(Path.Combine(path1: "src", path2: "Nested"));
+        await this.CreateGlobalJsonAsync("Zeta");
+        await this.CreateGlobalJsonAsync("mid");
+        await this.CreateGlobalJsonAsync("src");
+        await this.CreateGlobalJsonAsync("Beta");
+        await this.CreateGlobalJsonAsync(string.Empty);
+
+        RepoContext context = this.CreateContext();
+
+        bool result = context.HasGlobalJson(out IReadOnlyList<string>? directories);
+
+        Assert.True(condition: result, userMessage: "Should have global.json");
+        // Sort order: ordinal, as returned by HasGlobalJson
+        IReadOnlyList<string> expected = ["/", "/Beta", "/Zeta", "/alpha", "/mid", "/src", "/src/Nested", "/tools"];
+        Assert.Equal(expected: expected, actual: directories);
+    }
+
+    [Theory]
+    // Sort order: alphabetical, ascending, case-insensitive
+    [InlineData(".claude/worktrees/x/src")]
+    [InlineData(".devcontainer")]
+    [InlineData(".git")]
+    [InlineData(".github")]
+    [InlineData(".idea")]
+    [InlineData(".vs")]
+    [InlineData("Bin")]
+    [InlineData("bin")]
+    [InlineData("NODE_MODULES")]
+    [InlineData("node_modules")]
+    [InlineData("Obj")]
+    [InlineData("obj")]
+    public async Task HasGlobalJsonIgnoresGlobalJsonUnderIgnoredFoldersAsync(string ignoredFolder)
+    {
+        await this.CreateGlobalJsonAsync(ignoredFolder);
+        await this.CreateGlobalJsonAsync(Path.Combine(path1: "src", path2: ignoredFolder, path3: "Debug"));
+
+        RepoContext context = this.CreateContext();
+
+        bool result = context.HasGlobalJson(out IReadOnlyList<string>? directories);
+
+        Assert.False(condition: result, userMessage: "Should ignore global.json under " + ignoredFolder);
+        Assert.Null(directories);
+    }
+
+    [Fact]
+    public async Task HasGlobalJsonIncludesFoldersWhoseNamesOnlyContainIgnoredFolderNames()
+    {
+        await this.CreateGlobalJsonAsync("binaries");
+        await this.CreateGlobalJsonAsync("objects");
+        await this.CreateGlobalJsonAsync("Tools.Build");
+
+        RepoContext context = this.CreateContext();
+
+        bool result = context.HasGlobalJson(out IReadOnlyList<string>? directories);
+
+        Assert.True(condition: result, userMessage: "Should have global.json");
+        // Sort order: ordinal, as returned by HasGlobalJson
+        IReadOnlyList<string> expected = ["/Tools.Build", "/binaries", "/objects"];
+        Assert.Equal(expected: expected, actual: directories);
+    }
+
+    [Fact]
+    public async Task HasGlobalJsonReturnsOnlyRealDirectoriesWhenIgnoredFoldersAlsoHoldGlobalJson()
+    {
+        await this.CreateGlobalJsonAsync("src");
+        await this.CreateGlobalJsonAsync(".vs");
+        await this.CreateGlobalJsonAsync(Path.Combine(path1: ".claude", path2: "worktrees", path3: "x", path4: "src"));
+        await this.CreateGlobalJsonAsync("Bin");
+
+        RepoContext context = this.CreateContext();
+
+        bool result = context.HasGlobalJson(out IReadOnlyList<string>? directories);
+
+        Assert.True(condition: result, userMessage: "Should have global.json");
+        // Sort order: ordinal, as returned by HasGlobalJson
+        IReadOnlyList<string> expected = ["/src"];
+        Assert.Equal(expected: expected, actual: directories);
+    }
+
+    [Fact]
+    public async Task HasGlobalJsonThrowsWhenAFolderCannotBeReadAsync()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            // Return as well as skip so the platform analyzer sees the Unix-only calls below as guarded
+            Assert.Skip("Relies on Unix permission bits to make a folder unreadable");
+
+            return;
+        }
+
+        await this.CreateGlobalJsonAsync(string.Empty);
+        await this.CreateGlobalJsonAsync("locked");
+
+        string lockedFolder = Path.Combine(path1: this.TempFolder, path2: "locked");
+        UnixFileMode originalMode = File.GetUnixFileMode(lockedFolder);
+        File.SetUnixFileMode(path: lockedFolder, mode: UnixFileMode.None);
+
+        try
+        {
+            Assert.SkipWhen(
+                CanEnumerate(lockedFolder),
+                reason: "Running with permission to read a mode 000 folder (for example as root), so it cannot be made unreadable"
+            );
+
+            RepoContext context = this.CreateContext();
+
+            Assert.Throws<UnauthorizedAccessException>(() => context.HasGlobalJson(out IReadOnlyList<string>? _));
+        }
+        finally
+        {
+            File.SetUnixFileMode(path: lockedFolder, mode: originalMode);
+        }
+    }
+
+    private static bool CanEnumerate(string folder)
+    {
+        try
+        {
+            using IEnumerator<string> entries = Directory.EnumerateFileSystemEntries(folder).GetEnumerator();
+            _ = entries.MoveNext();
+
+            return true;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 }

@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using Credfeto.DotNet.Repo.Tools.Models.Packages;
 using Credfeto.DotNet.Repo.Tools.Packages.Services;
 using Credfeto.Package;
@@ -114,6 +114,7 @@ public sealed class PackageUpdateConfigurationBuilderTests : LoggingFolderCleanu
             exactMatch: false,
             versionBumpPackage: false,
             prohibitVersionBumpWhenReferenced: false,
+            // Sort order: alphabetical by package id, ascending, case-insensitive
             exclude: [exclude]
         );
 
@@ -132,6 +133,7 @@ public sealed class PackageUpdateConfigurationBuilderTests : LoggingFolderCleanu
             exactMatch: false,
             versionBumpPackage: false,
             prohibitVersionBumpWhenReferenced: false,
+            // Sort order: alphabetical by package id, ascending, case-insensitive
             exclude: [exclude]
         );
 
@@ -150,6 +152,7 @@ public sealed class PackageUpdateConfigurationBuilderTests : LoggingFolderCleanu
             exactMatch: false,
             versionBumpPackage: false,
             prohibitVersionBumpWhenReferenced: false,
+            // Sort order: alphabetical by package id, ascending, case-insensitive
             exclude: [exclude]
         );
 
@@ -161,6 +164,7 @@ public sealed class PackageUpdateConfigurationBuilderTests : LoggingFolderCleanu
     [Fact]
     public void BuildWithMultipleExcludesReturnsAllExcludedPackages()
     {
+        // Sort order: alphabetical by package id, ascending, case-insensitive
         IReadOnlyList<PackageExclude> excludes =
         [
             new PackageExclude(packageId: "Excluded.A", exactMatch: false),

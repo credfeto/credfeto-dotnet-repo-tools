@@ -42,10 +42,10 @@ public sealed class TemplateConfigLoader : ITemplateConfigLoader
         )
         {
             return await JsonSerializer.DeserializeAsync(
-                    utf8Json: result,
-                    jsonTypeInfo: TemplateConfigSerializationContext.Default.TemplateConfig,
-                    cancellationToken: cancellationToken
-                ) ?? InvalidSettings();
+                utf8Json: result,
+                jsonTypeInfo: TemplateConfigSerializationContext.Default.TemplateConfig,
+                cancellationToken: cancellationToken
+            ) ?? InvalidSettings();
         }
     }
 
@@ -57,9 +57,9 @@ public sealed class TemplateConfigLoader : ITemplateConfigLoader
         byte[] content = await File.ReadAllBytesAsync(path: filename, cancellationToken: cancellationToken);
 
         return JsonSerializer.Deserialize(
-                utf8Json: content,
-                jsonTypeInfo: TemplateConfigSerializationContext.Default.TemplateConfig
-            ) ?? InvalidSettings();
+            utf8Json: content,
+            jsonTypeInfo: TemplateConfigSerializationContext.Default.TemplateConfig
+        ) ?? InvalidSettings();
     }
 
     private static TemplateConfig InvalidSettings()

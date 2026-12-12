@@ -52,6 +52,7 @@ public sealed class GitCommandLineTests : LoggingFolderCleanupTestBase
         (string[] output, int exitCode) = await GitCommandLine.ExecAsync(
             clonePath: "fake-clone",
             repoPath: workDir,
+            // Sort order: git command-line argument order
             arguments: ["--version"],
             cancellationToken: this.CancellationToken()
         );
@@ -69,14 +70,14 @@ public sealed class GitCommandLineTests : LoggingFolderCleanupTestBase
         (string[] output, int exitCode) = await GitCommandLine.ExecAsync(
             clonePath: "fake-clone",
             repoPath: workDir,
+            // Sort order: git command-line argument order
             arguments: ["status"],
             cancellationToken: this.CancellationToken()
         );
 
         Assert.NotEqual(expected: 0, actual: exitCode);
-        Assert.Contains(
-            output,
-            line => line.Contains(value: "not a git repository", comparisonType: StringComparison.OrdinalIgnoreCase)
+        Assert.Contains(output, line =>
+            line.Contains(value: "not a git repository", comparisonType: StringComparison.OrdinalIgnoreCase)
         );
     }
 
@@ -90,6 +91,7 @@ public sealed class GitCommandLineTests : LoggingFolderCleanupTestBase
         (_, int exitCode) = await GitCommandLine.ExecAsync(
             clonePath: "fake-clone",
             repoPath: workDir,
+            // Sort order: git command-line argument order
             arguments: ["--version"],
             cancellationToken: this.CancellationToken()
         );
@@ -114,6 +116,7 @@ public sealed class GitCommandLineTests : LoggingFolderCleanupTestBase
         (_, int exitCode) = await GitCommandLine.ExecAsync(
             clonePath: "fake-clone",
             repoPath: workDir,
+            // Sort order: git command-line argument order
             arguments: ["--version"],
             cancellationToken: this.CancellationToken()
         );
@@ -139,6 +142,7 @@ public sealed class GitCommandLineTests : LoggingFolderCleanupTestBase
                 .ExecAsync(
                     clonePath: "fake-clone",
                     repoPath: workDir,
+                    // Sort order: git command-line argument order
                     arguments: ["--version"],
                     cancellationToken: this.CancellationToken()
                 )

@@ -1,17 +1,13 @@
 using System;
-using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Enumeration;
+using Credfeto.DotNet.Repo.Tools.Extensions;
 
 namespace Credfeto.DotNet.Repo.Tools.CleanUp.Helpers;
 
 public static class SourceTree
 {
-    private static readonly FrozenSet<string>.AlternateLookup<ReadOnlySpan<char>> ExcludedDirectories = FrozenSet
-        .Create(StringComparer.Ordinal, ".git", "bin", "obj")
-        .GetAlternateLookup<ReadOnlySpan<char>>();
-
     private static readonly EnumerationOptions RecursiveOptions = new()
     {
         RecurseSubdirectories = true,
@@ -27,7 +23,7 @@ public static class SourceTree
             options: RecursiveOptions
         )
         {
-            ShouldRecursePredicate = static (ref entry) => !ExcludedDirectories.Contains(entry.FileName),
+            ShouldRecursePredicate = static (ref entry) => !IgnoredFolders.IsIgnored(entry.FileName),
             ShouldIncludePredicate = (ref entry) =>
                 !entry.IsDirectory && MatchesAny(searchPatterns: searchPatterns, fileName: entry.FileName),
         };

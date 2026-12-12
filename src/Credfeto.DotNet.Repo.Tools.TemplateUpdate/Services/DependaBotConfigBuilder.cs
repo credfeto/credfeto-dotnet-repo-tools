@@ -75,60 +75,115 @@ public sealed class DependaBotConfigBuilder : IDependaBotConfigBuilder
 
         if (repoContext.HasSubModules())
         {
-            this.AddEcosystemSection(config: config, ecoSystem: "gitsubmodule", packageTypeLabel: "submodule");
+            this.AddEcosystemSection(
+                config: config,
+                ecoSystem: "gitsubmodule",
+                packageTypeLabel: "submodule",
+                directory: RootDirectory
+            );
         }
 
         if (dotNetFiles.HasSolutionsAndProjects)
         {
-            this.AddNuGetSection(config: config, packages: packages);
+            this.AddNuGetSections(config: config, repoContext: repoContext, packages: packages);
         }
 
-        if (repoContext.HasNpmAndYarn(out IReadOnlyList<string>? directories))
+        if (repoContext.HasNpmAndYarn(out IReadOnlyList<string>? npmDirectories))
         {
-            foreach (string dir in directories)
+            foreach (string dir in npmDirectories)
             {
                 this.AddNpmSection(config: config, directory: dir);
             }
         }
 
-        if (repoContext.HasDockerFiles())
+        if (repoContext.HasDockerFiles(out IReadOnlyList<string>? dockerDirectories))
         {
-            this.AddEcosystemSection(config: config, ecoSystem: "docker", packageTypeLabel: "docker");
+            this.AddEcosystemSections(
+                config: config,
+                ecoSystem: "docker",
+                packageTypeLabel: "docker",
+                directories: dockerDirectories
+            );
         }
 
         if (repoContext.HasNonStandardGithubActions(templateFolder))
         {
-            this.AddEcosystemSection(config: config, ecoSystem: "github-actions", packageTypeLabel: "github-actions");
+            this.AddEcosystemSection(
+                config: config,
+                ecoSystem: "github-actions",
+                packageTypeLabel: "github-actions",
+                directory: RootDirectory
+            );
         }
 
-        if (repoContext.HasPython())
+        if (repoContext.HasPython(out IReadOnlyList<string>? pythonDirectories))
         {
-            this.AddEcosystemSection(config: config, ecoSystem: "pip", packageTypeLabel: "python");
+            this.AddEcosystemSections(
+                config: config,
+                ecoSystem: "pip",
+                packageTypeLabel: "python",
+                directories: pythonDirectories
+            );
         }
 
         return ValueTask.FromResult(DependabotConfigWriter.ToDocument(config));
     }
 
-    private void AddEcosystemSection(List<string> config, string ecoSystem, string packageTypeLabel)
+    private void AddEcosystemSections(
+        List<string> config,
+        string ecoSystem,
+        string packageTypeLabel,
+        IReadOnlyList<string> directories
+    )
     {
-        this._logger.LogAddingConfigForEcosystem(ecoSystem: ecoSystem, directory: RootDirectory);
+        foreach (string directory in directories)
+        {
+            this.AddEcosystemSection(
+                config: config,
+                ecoSystem: ecoSystem,
+                packageTypeLabel: packageTypeLabel,
+                directory: directory
+            );
+        }
+    }
+
+    private void AddEcosystemSection(List<string> config, string ecoSystem, string packageTypeLabel, string directory)
+    {
+        this._logger.LogAddingConfigForEcosystem(ecoSystem: ecoSystem, directory: directory);
 
         DependabotConfigWriter.AddEcosystemSection(
             config: config,
             ecoSystem: ecoSystem,
-            directory: RootDirectory,
+            directory: directory,
             packageTypeLabel: packageTypeLabel,
             reviewer: Reviewer
         );
     }
 
-    private void AddNuGetSection(List<string> config, IReadOnlyList<PackageUpdate> packages)
+    private void AddNuGetSections(
+        List<string> config,
+        in RepoContext repoContext,
+        IReadOnlyList<PackageUpdate> packages
+    )
     {
-        this._logger.LogAddingConfigForEcosystem(ecoSystem: "nuget", directory: RootDirectory);
+        // Sort order: as returned by HasGlobalJson, or the root directory alone when there is no global.json
+        IReadOnlyList<string> directories = repoContext.HasGlobalJson(out IReadOnlyList<string>? globalJsonDirectories)
+            ? globalJsonDirectories
+            : [RootDirectory];
+
+        foreach (string directory in directories)
+        {
+            this.AddNuGetSection(config: config, directory: directory, packages: packages);
+        }
+    }
+
+    private void AddNuGetSection(List<string> config, string directory, IReadOnlyList<PackageUpdate> packages)
+    {
+        this._logger.LogAddingConfigForEcosystem(ecoSystem: "nuget", directory: directory);
 
         DependabotConfigWriter.AddNuGetSection(
             config: config,
-            directory: RootDirectory,
+            directory: directory,
             packageTypeLabel: "nuget",
             reviewer: Reviewer,
             packages: packages

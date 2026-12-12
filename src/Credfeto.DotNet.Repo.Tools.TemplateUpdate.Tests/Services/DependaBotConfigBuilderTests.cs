@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Credfeto.DotNet.Repo.Tools.Build.Interfaces;
 using Credfeto.DotNet.Repo.Tools.Git.Interfaces;
@@ -17,6 +18,7 @@ public sealed class DependaBotConfigBuilderTests : LoggingTestBase, IDisposable
 {
     private const char LineFeed = '\n';
 
+    // Sort order: document order, as emitted by DependabotConfigWriter.StartConfig
     private static readonly IReadOnlyList<string> HeaderLines =
     [
         "---",
@@ -26,6 +28,7 @@ public sealed class DependaBotConfigBuilderTests : LoggingTestBase, IDisposable
         "updates:",
     ];
 
+    // Sort order: document order, as emitted by DependabotConfigWriter for the npm groups in DependaBotConfigBuilder order
     private static readonly IReadOnlyList<string> NpmGroupLines =
     [
         "    groups:",
@@ -178,6 +181,7 @@ public sealed class DependaBotConfigBuilderTests : LoggingTestBase, IDisposable
             repoContext: repoContext,
             templateFolder: templateFolder,
             dotNetFiles: DotNetFilesWithSolutionsAndProjects(),
+            // Sort order: alphabetical, ascending, case-insensitive
             packages: [ExactPackage("FunFair.Test.Common"), WildcardPackage("Meziantou")],
             cancellationToken: this.CancellationToken()
         );
@@ -221,18 +225,17 @@ public sealed class DependaBotConfigBuilderTests : LoggingTestBase, IDisposable
 
     private static string EveryEcosystemExpectedDocument()
     {
+        // Sort order: as emitted by DependabotConfigWriter for an ecosystem section
         List<string> npmBlock = [.. EcosystemBlock(ecoSystem: "npm", packageTypeLabel: "npm")];
         npmBlock.Insert(index: npmBlock.IndexOf("    allow:"), item: "    versioning-strategy: increase-if-necessary");
 
+        // Sort order: document order, as emitted by DependaBotConfigBuilder: header, gitsubmodule, nuget, npm, docker, github-actions, pip
         List<string> lines =
         [
             .. HeaderLines,
             .. EcosystemBlock(ecoSystem: "gitsubmodule", packageTypeLabel: "submodule"),
             "",
-            .. EcosystemBlock(ecoSystem: "nuget", packageTypeLabel: "nuget"),
-            "    ignore:",
-            "      - dependency-name: \"FunFair.Test.Common\"",
-            "      - dependency-name: \"Meziantou.*\"",
+            .. NuGetBlock(),
             "",
             .. npmBlock,
             .. NpmGroupLines,
@@ -247,12 +250,13 @@ public sealed class DependaBotConfigBuilderTests : LoggingTestBase, IDisposable
         return string.Join(separator: LineFeed, values: lines) + LineFeed;
     }
 
-    private static IEnumerable<string> EcosystemBlock(string ecoSystem, string packageTypeLabel)
+    private static IEnumerable<string> EcosystemBlock(string ecoSystem, string packageTypeLabel, string directory = "/")
     {
+        // Sort order: as emitted by DependabotConfigWriter for an ecosystem section
         return
         [
             $"  - package-ecosystem: {ecoSystem}",
-            "    directory: \"/\"",
+            $"    directory: \"{directory}\"",
             "    schedule:",
             "      interval: daily",
             "      time: \"03:00\"",
@@ -272,39 +276,314 @@ public sealed class DependaBotConfigBuilderTests : LoggingTestBase, IDisposable
     }
 
     [Fact]
-    public async Task WithDockerFileGeneratesDockerSection()
+    public async Task WithGlobalJsonInSrcGeneratesNuGetSectionForSrc()
     {
-        IGitRepository repository = this.CreateRepository();
-        RepoContext repoContext = new(Repository: repository, ChangeLogFileName: "CHANGELOG.md");
-        await File.WriteAllTextAsync(
-            path: Path.Combine(this._tempFolder, "Dockerfile"),
-            contents: "FROM ubuntu:latest",
-            cancellationToken: this.CancellationToken()
-        );
+        await this.CreateGlobalJsonAsync("src");
 
-        string result = await this._dependaBotConfigBuilder.BuildDependabotConfigAsync(
-            repoContext: repoContext,
-            templateFolder: this._tempFolder,
-            dotNetFiles: EmptyDotNetFiles(),
-            packages: [],
-            cancellationToken: this.CancellationToken()
-        );
+        string result = await this.BuildDotNetConfigAsync();
 
-        this.Output.WriteLine(result);
-        Assert.Contains("- package-ecosystem: docker", result, StringComparison.Ordinal);
+        Assert.Equal(expected: NuGetExpectedDocument("/src"), actual: result, comparer: StringComparer.Ordinal);
     }
 
     [Fact]
-    public async Task WithPythonFileGeneratesPipSection()
+    public async Task WithGlobalJsonInSrcAndToolsGeneratesNuGetSectionForEachInOrder()
+    {
+        await this.CreateGlobalJsonAsync("tools");
+        await this.CreateGlobalJsonAsync("src");
+
+        string result = await this.BuildDotNetConfigAsync();
+
+        Assert.Equal(
+            expected: NuGetExpectedDocument("/src", "/tools"),
+            actual: result,
+            comparer: StringComparer.Ordinal
+        );
+    }
+
+    [Fact]
+    public async Task WithGlobalJsonInRootAndSrcGeneratesNuGetSectionForEach()
+    {
+        await this.CreateGlobalJsonAsync("src");
+        await this.CreateGlobalJsonAsync(string.Empty);
+
+        string result = await this.BuildDotNetConfigAsync();
+
+        Assert.Equal(expected: NuGetExpectedDocument("/", "/src"), actual: result, comparer: StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public async Task WithGlobalJsonInRootOnlyGeneratesRootNuGetSection()
+    {
+        await this.CreateGlobalJsonAsync(string.Empty);
+
+        string result = await this.BuildDotNetConfigAsync();
+
+        Assert.Equal(expected: NuGetExpectedDocument("/"), actual: result, comparer: StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public async Task WithNoGlobalJsonGeneratesRootNuGetSection()
+    {
+        string result = await this.BuildDotNetConfigAsync();
+
+        Assert.Equal(expected: NuGetExpectedDocument("/"), actual: result, comparer: StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public async Task WithGlobalJsonUnderBuildOutputOrDependencyFoldersIgnoresThem()
+    {
+        await this.CreateGlobalJsonAsync("src");
+        await this.CreateGlobalJsonAsync(Path.Combine(path1: "src", path2: "bin"));
+        await this.CreateGlobalJsonAsync(Path.Combine(path1: "src", path2: "obj"));
+        await this.CreateGlobalJsonAsync(Path.Combine(path1: "node_modules", path2: "some-package"));
+
+        string result = await this.BuildDotNetConfigAsync();
+
+        Assert.Equal(expected: NuGetExpectedDocument("/src"), actual: result, comparer: StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public async Task WithGlobalJsonOnlyUnderIgnoredFoldersGeneratesRootNuGetSection()
+    {
+        await this.CreateGlobalJsonAsync(Path.Combine(path1: "src", path2: "bin"));
+
+        string result = await this.BuildDotNetConfigAsync();
+
+        Assert.Equal(expected: NuGetExpectedDocument("/"), actual: result, comparer: StringComparer.Ordinal);
+    }
+
+    private Task CreateGlobalJsonAsync(string relativeDirectory)
+    {
+        return this.CreateFileAsync(relativeDirectory: relativeDirectory, fileName: "global.json");
+    }
+
+    private Task CreateFileAsync(string relativeDirectory, string fileName)
+    {
+        string directory = Path.Combine(path1: this._tempFolder, path2: relativeDirectory);
+        Directory.CreateDirectory(directory);
+
+        return File.WriteAllTextAsync(
+            path: Path.Combine(path1: directory, path2: fileName),
+            contents: "{}",
+            cancellationToken: this.CancellationToken()
+        );
+    }
+
+    private async Task<string> BuildDotNetConfigAsync()
     {
         IGitRepository repository = this.CreateRepository();
         RepoContext repoContext = new(Repository: repository, ChangeLogFileName: "CHANGELOG.md");
-        await File.WriteAllTextAsync(
-            path: Path.Combine(this._tempFolder, "requirements.txt"),
-            contents: "requests==2.28.0",
+
+        string result = await this._dependaBotConfigBuilder.BuildDependabotConfigAsync(
+            repoContext: repoContext,
+            templateFolder: this._tempFolder,
+            dotNetFiles: DotNetFilesWithSolutionsAndProjects(),
+            // Sort order: alphabetical, ascending, case-insensitive
+            packages: [ExactPackage("FunFair.Test.Common"), WildcardPackage("Meziantou")],
             cancellationToken: this.CancellationToken()
         );
 
+        this.Output.WriteLine(result);
+
+        return result;
+    }
+
+    private static string NuGetExpectedDocument(params IReadOnlyList<string> directories)
+    {
+        // Sort order: document order, header first, then one nuget block per directory in the order given
+        IReadOnlyList<string> lines =
+        [
+            .. HeaderLines,
+            .. directories.SelectMany(
+                // Sort order: document order, a blank separator line before every nuget block after the first
+                (directory, index) => index == 0 ? NuGetBlock(directory) : ["", .. NuGetBlock(directory)]
+            ),
+        ];
+
+        return string.Join(separator: LineFeed, values: lines) + LineFeed;
+    }
+
+    private static IEnumerable<string> NuGetBlock(string directory = "/")
+    {
+        // Sort order: as emitted by DependabotConfigWriter: the ecosystem block, the ignore header, then packages by id, case-insensitive
+        return
+        [
+            .. EcosystemBlock(ecoSystem: "nuget", packageTypeLabel: "nuget", directory: directory),
+            "    ignore:",
+            "      - dependency-name: \"FunFair.Test.Common\"",
+            "      - dependency-name: \"Meziantou.*\"",
+        ];
+    }
+
+    [Theory]
+    // Sort order: ecosystem, alphabetical, ascending, case-insensitive
+    [InlineData("docker", "docker", "Dockerfile")]
+    [InlineData("pip", "python", "requirements.txt")]
+    public async Task WithFileAtRootOnlyGeneratesRootSectionAsync(
+        string ecoSystem,
+        string packageTypeLabel,
+        string fileName
+    )
+    {
+        await this.CreateFileAsync(relativeDirectory: string.Empty, fileName: fileName);
+
+        string result = await this.BuildConfigWithoutDotNetAsync();
+
+        Assert.Equal(
+            expected: EcosystemExpectedDocument(ecoSystem: ecoSystem, packageTypeLabel: packageTypeLabel, "/"),
+            actual: result,
+            comparer: StringComparer.Ordinal
+        );
+    }
+
+    [Theory]
+    // Sort order: ecosystem, alphabetical, ascending, case-insensitive
+    [InlineData("docker", "docker", "Dockerfile")]
+    [InlineData("pip", "python", "requirements.txt")]
+    public async Task WithFileInSubfolderOnlyGeneratesSubfolderSectionAsync(
+        string ecoSystem,
+        string packageTypeLabel,
+        string fileName
+    )
+    {
+        await this.CreateFileAsync(relativeDirectory: Path.Combine(path1: "src", path2: "Service"), fileName: fileName);
+
+        string result = await this.BuildConfigWithoutDotNetAsync();
+
+        Assert.Equal(
+            expected: EcosystemExpectedDocument(
+                ecoSystem: ecoSystem,
+                packageTypeLabel: packageTypeLabel,
+                "/src/Service"
+            ),
+            actual: result,
+            comparer: StringComparer.Ordinal
+        );
+    }
+
+    [Theory]
+    // Sort order: ecosystem, alphabetical, ascending, case-insensitive
+    [InlineData("docker", "docker", "Dockerfile")]
+    [InlineData("pip", "python", "requirements.txt")]
+    public async Task WithFileAtRootAndInSubfoldersGeneratesSectionForEachInOrdinalOrderAsync(
+        string ecoSystem,
+        string packageTypeLabel,
+        string fileName
+    )
+    {
+        await this.CreateFileAsync(relativeDirectory: "tools", fileName: fileName);
+        await this.CreateFileAsync(relativeDirectory: "Beta", fileName: fileName);
+        await this.CreateFileAsync(relativeDirectory: "alpha", fileName: fileName);
+        await this.CreateFileAsync(relativeDirectory: string.Empty, fileName: fileName);
+
+        string result = await this.BuildConfigWithoutDotNetAsync();
+
+        Assert.Equal(
+            expected: EcosystemExpectedDocument(
+                ecoSystem: ecoSystem,
+                packageTypeLabel: packageTypeLabel,
+                "/",
+                "/Beta",
+                "/alpha",
+                "/tools"
+            ),
+            actual: result,
+            comparer: StringComparer.Ordinal
+        );
+    }
+
+    [Theory]
+    // Sort order: ecosystem, alphabetical, ascending, case-insensitive
+    [InlineData("docker", "docker", "Dockerfile")]
+    [InlineData("pip", "python", "requirements.txt")]
+    public async Task WithFileUnderDevContainerAndGithubFoldersGeneratesSectionForEachAsync(
+        string ecoSystem,
+        string packageTypeLabel,
+        string fileName
+    )
+    {
+        await this.CreateFileAsync(
+            relativeDirectory: Path.Combine(path1: ".github", path2: "actions", path3: "build"),
+            fileName: fileName
+        );
+        await this.CreateFileAsync(relativeDirectory: ".devcontainer", fileName: fileName);
+
+        string result = await this.BuildConfigWithoutDotNetAsync();
+
+        Assert.Equal(
+            expected: EcosystemExpectedDocument(
+                ecoSystem: ecoSystem,
+                packageTypeLabel: packageTypeLabel,
+                "/.devcontainer",
+                "/.github/actions/build"
+            ),
+            actual: result,
+            comparer: StringComparer.Ordinal
+        );
+    }
+
+    [Theory]
+    // Sort order: ecosystem, then folder, each alphabetical, ascending, case-insensitive
+    [InlineData("docker", "docker", "Dockerfile", ".claude/worktrees/x")]
+    [InlineData("docker", "docker", "Dockerfile", ".git")]
+    [InlineData("docker", "docker", "Dockerfile", ".vs")]
+    [InlineData("docker", "docker", "Dockerfile", "Bin")]
+    [InlineData("docker", "docker", "Dockerfile", "node_modules/some-package")]
+    [InlineData("docker", "docker", "Dockerfile", "obj")]
+    [InlineData("pip", "python", "requirements.txt", ".claude/worktrees/x")]
+    [InlineData("pip", "python", "requirements.txt", ".git")]
+    [InlineData("pip", "python", "requirements.txt", ".vs")]
+    [InlineData("pip", "python", "requirements.txt", "Bin")]
+    [InlineData("pip", "python", "requirements.txt", "node_modules/some-package")]
+    [InlineData("pip", "python", "requirements.txt", "obj")]
+    public async Task WithFileUnderSkippedFoldersGeneratesSectionOnlyForRealFoldersAsync(
+        string ecoSystem,
+        string packageTypeLabel,
+        string fileName,
+        string skippedFolder
+    )
+    {
+        await this.CreateFileAsync(relativeDirectory: "src", fileName: fileName);
+        await this.CreateFileAsync(relativeDirectory: skippedFolder, fileName: fileName);
+        await this.CreateFileAsync(
+            relativeDirectory: Path.Combine(path1: "src", path2: skippedFolder),
+            fileName: fileName
+        );
+
+        string result = await this.BuildConfigWithoutDotNetAsync();
+
+        Assert.Equal(
+            expected: EcosystemExpectedDocument(ecoSystem: ecoSystem, packageTypeLabel: packageTypeLabel, "/src"),
+            actual: result,
+            comparer: StringComparer.Ordinal
+        );
+    }
+
+    [Theory]
+    // Sort order: alphabetical, ascending, case-insensitive
+    [InlineData(".claude/worktrees/x")]
+    [InlineData("bin")]
+    [InlineData("node_modules")]
+    public async Task WithFilesOnlyUnderSkippedFoldersGeneratesNoSectionsAsync(string skippedFolder)
+    {
+        await this.CreateFileAsync(relativeDirectory: skippedFolder, fileName: "Dockerfile");
+        await this.CreateFileAsync(relativeDirectory: skippedFolder, fileName: "requirements.txt");
+
+        string result = await this.BuildConfigWithoutDotNetAsync();
+
+        Assert.Equal(
+            expected: string.Join(separator: LineFeed, values: HeaderLines) + LineFeed,
+            actual: result,
+            comparer: StringComparer.Ordinal
+        );
+    }
+
+    private async Task<string> BuildConfigWithoutDotNetAsync()
+    {
+        IGitRepository repository = this.CreateRepository();
+        RepoContext repoContext = new(Repository: repository, ChangeLogFileName: "CHANGELOG.md");
+
+        // The repository is its own template so any .github content is standard and no github-actions section is added
         string result = await this._dependaBotConfigBuilder.BuildDependabotConfigAsync(
             repoContext: repoContext,
             templateFolder: this._tempFolder,
@@ -314,7 +593,36 @@ public sealed class DependaBotConfigBuilderTests : LoggingTestBase, IDisposable
         );
 
         this.Output.WriteLine(result);
-        Assert.Contains("- package-ecosystem: pip", result, StringComparison.Ordinal);
+
+        return result;
+    }
+
+    private static string EcosystemExpectedDocument(
+        string ecoSystem,
+        string packageTypeLabel,
+        params IReadOnlyList<string> directories
+    )
+    {
+        // Sort order: document order, header first, then one ecosystem block per directory in the order given
+        IReadOnlyList<string> lines =
+        [
+            .. HeaderLines,
+            .. directories.SelectMany(
+                // Sort order: document order, a blank separator line before every block after the first
+                (directory, index) =>
+                {
+                    IEnumerable<string> block = EcosystemBlock(
+                        ecoSystem: ecoSystem,
+                        packageTypeLabel: packageTypeLabel,
+                        directory: directory
+                    );
+
+                    return index == 0 ? block : ["", .. block];
+                }
+            ),
+        ];
+
+        return string.Join(separator: LineFeed, values: lines) + LineFeed;
     }
 
     [Fact]
@@ -586,6 +894,7 @@ public sealed class DependaBotConfigBuilderTests : LoggingTestBase, IDisposable
 
     private static DotNetFiles DotNetFilesWithSolutionsAndProjects()
     {
+        // Sort order (both lists): as returned by DotNetFilesDetector.FindAsync
         return new DotNetFiles(SourceDirectory: "/src", Solutions: ["Test.sln"], Projects: ["src/Test/Test.csproj"]);
     }
 
