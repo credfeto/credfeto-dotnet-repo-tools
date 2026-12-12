@@ -34,7 +34,7 @@ public sealed class DotNetFilesDetector : IDotNetFilesDetector
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        // Sort order: alphabetical, ascending, case-insensitive (also the order the solutions are reported in)
+        // Sort order: patterns alphabetical, ascending, case-insensitive; results in file system enumeration order, *.sln matches before *.slnx
         IReadOnlyList<string> foundSolutions = GetFiles(basePath: sourceFolder, "*.sln", "*.slnx");
 
         if (foundSolutions is [])
