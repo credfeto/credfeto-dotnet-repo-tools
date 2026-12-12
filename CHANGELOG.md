@@ -12,7 +12,10 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Security
 ### Added
 ### Fixed
-- Dependabot config now has a nuget section per global.json folder so the pinned SDK is used
+- Dependabot nuget section points at each folder holding global.json, so the pinned SDK is used (#427)
+- Repository scans skip build, dependency and hidden folders, matched case-insensitively (#429)
+- Values written to dependabot and labels YAML are escaped as YAML double-quoted scalars (#430)
+- Dependabot docker and pip sections are generated per folder holding the file (#450)
 ### Changed
 - Git and dotnet are run from resolved absolute paths, so PATH lookups cannot redirect them (#274)
 - Dependencies - Updated FunFair.BuildVersion to 6.2.21.2636
