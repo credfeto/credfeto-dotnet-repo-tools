@@ -18,7 +18,7 @@ public sealed class LabelsBuilder : ILabelsBuilder
         new(Name: ".NET update", Description: "Update to .net global.json", Colour: "a870c9", ["src/global.json"], []),
         new(Name: "AI-Work", Description: "Work for an AI Agent", Colour: "ffa500", [], []),
         new(Name: "auto-pr", Description: "Pull request created automatically", Colour: "0000aa", [], []),
-        new(Name: "Blocked", Description: "Blocked by a dependency or external factor", Colour: "ff0000", [], []),
+        new(Name: "Blocked", Description: "Blocked on external action", Colour: "d93f0b", [], []),
         new(Name: "Bug", Description: "Generic bug fix", Colour: "d73a4a", [], []),
         new(Name: "C#", Description: "C# Source Files", Colour: "db6baa", ["./**/*.cs", "./**/*.csproj"], []),
         new(Name: "C# Project", Description: "C# Project Files", Colour: "db6baa", ["./**/*.csproj"], []),
