@@ -11,6 +11,7 @@ internal static class YamlScalar
     private const char LineSeparator = (char)0x2028;
     private const char ParagraphSeparator = (char)0x2029;
     private const char ByteOrderMark = (char)0xFEFF;
+    private const char ReplacementCharacter = (char)0xFFFD;
 
     public static string DoubleQuoted(string value)
     {
@@ -47,23 +48,32 @@ internal static class YamlScalar
             return builder.Append(Backslash).Append(character);
         }
 
+        if (char.IsSurrogate(character))
+        {
+            // A surrogate reaching here is unpaired (pairs are copied whole). UTF-8 cannot encode it raw, and libyaml
+            // (so Ruby Psych and Dependabot) rejects a \u escape in the surrogate range, so substitute U+FFFD instead.
+            return AppendCodePointEscape(builder: builder, character: ReplacementCharacter);
+        }
+
         if (MustEscapeAsCodePoint(character))
         {
-            return builder
-                .Append(Backslash)
-                .Append('u')
-                .Append(((int)character).ToString(format: "X4", provider: CultureInfo.InvariantCulture));
+            return AppendCodePointEscape(builder: builder, character: character);
         }
 
         return builder.Append(character);
     }
 
+    private static StringBuilder AppendCodePointEscape(StringBuilder builder, char character)
+    {
+        return builder
+            .Append(Backslash)
+            .Append('u')
+            .Append(((int)character).ToString(format: "X4", provider: CultureInfo.InvariantCulture));
+    }
+
     private static bool MustEscapeAsCodePoint(char character)
     {
         // YAML treats U+2028/U+2029 as line breaks and U+FEFF as a byte order mark, none of which survive unescaped inside a scalar.
-        // A surrogate reaching here is unpaired (pairs are copied whole), and UTF-8 cannot encode it raw.
-        return char.IsControl(character)
-            || char.IsSurrogate(character)
-            || character is LineSeparator or ParagraphSeparator or ByteOrderMark;
+        return char.IsControl(character) || character is LineSeparator or ParagraphSeparator or ByteOrderMark;
     }
 }

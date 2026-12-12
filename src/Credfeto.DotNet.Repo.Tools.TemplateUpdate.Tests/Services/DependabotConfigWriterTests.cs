@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using Credfeto.DotNet.Repo.Tools.Models.Packages;
 using Credfeto.DotNet.Repo.Tools.TemplateUpdate.Models;
 using Credfeto.DotNet.Repo.Tools.TemplateUpdate.Services;
@@ -18,6 +19,10 @@ public sealed class DependabotConfigWriterTests : TestBase
         "version: 2",
         "updates:",
     ];
+
+    // libyaml rejects a \u escape in the surrogate range, so a lone surrogate must be written as U+FFFD.
+    private static readonly string ReplacementCharacterEscape =
+        "\\u" + 0xFFFD.ToString(format: "X4", provider: CultureInfo.InvariantCulture);
 
     [Fact]
     public void StartConfigWritesHeader()
@@ -534,13 +539,13 @@ public sealed class DependabotConfigWriterTests : TestBase
 
     [Theory]
     // Sort order: code unit, ascending, then suffix (end of value before middle of value)
-    [InlineData(0xD800, "D800", "")]
-    [InlineData(0xD800, "D800", "b")]
-    [InlineData(0xDBFF, "DBFF", "b")]
-    [InlineData(0xDC00, "DC00", "")]
-    [InlineData(0xDC00, "DC00", "b")]
-    [InlineData(0xDFFF, "DFFF", "b")]
-    public static void AddBaseConfigEscapesLoneSurrogateInDirectory(int codeUnit, string expectedHex, string suffix)
+    [InlineData(0xD800, "")]
+    [InlineData(0xD800, "b")]
+    [InlineData(0xDBFF, "b")]
+    [InlineData(0xDC00, "")]
+    [InlineData(0xDC00, "b")]
+    [InlineData(0xDFFF, "b")]
+    public static void AddBaseConfigReplacesLoneSurrogateInDirectory(int codeUnit, string suffix)
     {
         List<string> config = DependabotConfigWriter.StartConfig();
 
@@ -553,14 +558,14 @@ public sealed class DependabotConfigWriterTests : TestBase
         );
 
         Assert.Contains(
-            expected: "    directory: \"/a\\u" + expectedHex + suffix + "\"",
+            expected: "    directory: \"/a" + ReplacementCharacterEscape + suffix + "\"",
             collection: config,
             comparer: StringComparer.Ordinal
         );
     }
 
     [Fact]
-    public static void AddBaseConfigEscapesBothHalvesOfReversedSurrogatePairInDirectory()
+    public static void AddBaseConfigReplacesBothHalvesOfReversedSurrogatePairInDirectory()
     {
         List<string> config = DependabotConfigWriter.StartConfig();
 
@@ -573,14 +578,14 @@ public sealed class DependabotConfigWriterTests : TestBase
         );
 
         Assert.Contains(
-            expected: "    directory: \"/a\\uDE00\\uD83Db\"",
+            expected: "    directory: \"/a" + ReplacementCharacterEscape + ReplacementCharacterEscape + "b\"",
             collection: config,
             comparer: StringComparer.Ordinal
         );
     }
 
     [Fact]
-    public static void AddBaseConfigEscapesHighSurrogateFollowedByAnotherHighSurrogateButKeepsTheTrailingPair()
+    public static void AddBaseConfigReplacesHighSurrogateFollowedByAnotherHighSurrogateButKeepsTheTrailingPair()
     {
         List<string> config = DependabotConfigWriter.StartConfig();
         string pair = new([(char)0xD83D, (char)0xDE00]);
@@ -594,7 +599,7 @@ public sealed class DependabotConfigWriterTests : TestBase
         );
 
         Assert.Contains(
-            expected: "    directory: \"/a\\uD83D" + pair + "b\"",
+            expected: "    directory: \"/a" + ReplacementCharacterEscape + pair + "b\"",
             collection: config,
             comparer: StringComparer.Ordinal
         );
