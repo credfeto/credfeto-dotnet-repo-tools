@@ -22,6 +22,11 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 - Dependencies - Updated FunFair.BuildVersion to 6.2.21.2636
 - Labeler and labels configuration updated for the new integration tests project (#278)
 - Updated Blocked label colour and description in generated labels config
+- Dependencies - Updated Credfeto.Enumeration.Source.Generation to 1.2.174.2765
+- Dependencies - Updated Credfeto.Extensions.Linq to 1.0.180.2416
+- Dependencies - Updated Credfeto.Version.Information.Generator to 1.0.157.2035
+- Dependencies - Updated FunFair.Test.Common and FunFair.Test.Source.Generator to 6.4.8.3147
+- Dependencies - Updated Meziantou.Analyzer to 3.0.354
 ### Deprecated
 ### Removed
 ### Deployment Changes

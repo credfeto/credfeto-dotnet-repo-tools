@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Credfeto.DotNet.Repo.Tools.Extensions.Tests;
 
-public sealed class ProjectXmlSerializerTests : LoggingTestBase, IDisposable
+public sealed class ProjectXmlSerializerTests : LoggingTestBase
 {
     private readonly string _baseFolder;
 
@@ -19,12 +19,14 @@ public sealed class ProjectXmlSerializerTests : LoggingTestBase, IDisposable
         Directory.CreateDirectory(this._baseFolder);
     }
 
-    public void Dispose()
+    protected override void Dispose(bool disposing)
     {
-        if (Directory.Exists(this._baseFolder))
+        if (disposing && Directory.Exists(this._baseFolder))
         {
             Directory.Delete(path: this._baseFolder, recursive: true);
         }
+
+        base.Dispose(disposing);
     }
 
     private static XmlDocument LoadProject(string xml)

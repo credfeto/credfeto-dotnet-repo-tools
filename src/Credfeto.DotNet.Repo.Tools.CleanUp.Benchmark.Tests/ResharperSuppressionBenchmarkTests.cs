@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using BenchmarkDotNet.Loggers;
 using BenchmarkDotNet.Reports;
 using Credfeto.DotNet.Repo.Tools.CleanUp.Benchmark.Tests.Bench;
@@ -12,9 +13,11 @@ public sealed class ResharperSuppressionBenchmarkTests : LoggingTestBase
         : base(output) { }
 
     [Fact]
-    public void Run_Benchmarks()
+    public async Task Run_BenchmarksAsync()
     {
-        (Summary _, AccumulationLogger logger) = Benchmark<ResharperSuppressionBench>();
+        (Summary _, AccumulationLogger logger) = await BenchmarkAsync<ResharperSuppressionBench>(
+            this.CancellationToken()
+        );
 
         this.Output.WriteLine(logger.GetLog());
     }

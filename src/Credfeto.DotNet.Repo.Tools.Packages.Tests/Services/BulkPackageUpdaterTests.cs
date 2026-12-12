@@ -111,6 +111,17 @@ public sealed class BulkPackageUpdaterTests : LoggingFolderCleanupTestBase
         );
     }
 
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            this._repoRepository.Dispose();
+            this._templateRepository.Dispose();
+        }
+
+        base.Dispose(disposing);
+    }
+
     private static PackageUpdateContext CreateUpdateContext(string? cacheFileName = null)
     {
         return new PackageUpdateContext(
