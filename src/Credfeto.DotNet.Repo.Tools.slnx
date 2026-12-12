@@ -9,6 +9,7 @@
     <File Path="global.json" />
   </Folder>
   <Folder Name="/Build/">
+    <Project Path="Credfeto.DotNet.Repo.Tools.Build.Integration.Tests/Credfeto.DotNet.Repo.Tools.Build.Integration.Tests.csproj" />
     <Project Path="Credfeto.DotNet.Repo.Tools.Build.Interfaces/Credfeto.DotNet.Repo.Tools.Build.Interfaces.csproj" />
     <Project Path="Credfeto.DotNet.Repo.Tools.Build.Tests/Credfeto.DotNet.Repo.Tools.Build.Tests.csproj" />
     <Project Path="Credfeto.DotNet.Repo.Tools.Build/Credfeto.DotNet.Repo.Tools.Build.csproj" />
