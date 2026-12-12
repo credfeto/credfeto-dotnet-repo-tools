@@ -598,4 +598,54 @@ public sealed class RepoContextExtensionsTests : LoggingFolderCleanupTestBase
         IReadOnlyList<string> expected = ["/src"];
         Assert.Equal(expected: expected, actual: directories);
     }
+
+    [Fact]
+    public async Task HasGlobalJsonThrowsWhenAFolderCannotBeReadAsync()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            // Return as well as skip so the platform analyzer sees the Unix-only calls below as guarded
+            Assert.Skip("Relies on Unix permission bits to make a folder unreadable");
+
+            return;
+        }
+
+        await this.CreateGlobalJsonAsync(string.Empty);
+        await this.CreateGlobalJsonAsync("locked");
+
+        string lockedFolder = Path.Combine(path1: this.TempFolder, path2: "locked");
+        UnixFileMode originalMode = File.GetUnixFileMode(lockedFolder);
+        File.SetUnixFileMode(path: lockedFolder, mode: UnixFileMode.None);
+
+        try
+        {
+            Assert.SkipWhen(
+                CanEnumerate(lockedFolder),
+                reason: "Running with permission to read a mode 000 folder (for example as root), so it cannot be made unreadable"
+            );
+
+            RepoContext context = this.CreateContext();
+
+            Assert.Throws<UnauthorizedAccessException>(() => context.HasGlobalJson(out IReadOnlyList<string>? _));
+        }
+        finally
+        {
+            File.SetUnixFileMode(path: lockedFolder, mode: originalMode);
+        }
+    }
+
+    private static bool CanEnumerate(string folder)
+    {
+        try
+        {
+            using IEnumerator<string> entries = Directory.EnumerateFileSystemEntries(folder).GetEnumerator();
+            _ = entries.MoveNext();
+
+            return true;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
 }

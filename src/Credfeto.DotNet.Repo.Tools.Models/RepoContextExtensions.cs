@@ -17,6 +17,7 @@ public static class RepoContextExtensions
     private static readonly EnumerationOptions AllDirectoriesOptions = new()
     {
         RecurseSubdirectories = true,
+        IgnoreInaccessible = false,
         AttributesToSkip = default,
     };
 
