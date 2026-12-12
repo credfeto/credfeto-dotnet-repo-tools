@@ -21,6 +21,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 - Git and dotnet are run from resolved absolute paths, so PATH lookups cannot redirect them (#274)
 - Dependencies - Updated FunFair.BuildVersion to 6.2.21.2636
 - Labeler and labels configuration updated for the new integration tests project (#278)
+- Updated Blocked label colour and description in generated labels config
 ### Deprecated
 ### Removed
 ### Deployment Changes
