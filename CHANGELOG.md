@@ -22,6 +22,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 - Dependencies - Updated FunFair.BuildVersion to 6.2.21.2636
 - Labeler and labels configuration updated for the new integration tests project (#278)
 - Updated Blocked label colour and description in generated labels config
+- Dependencies - Updated all referenced packages to latest release versions (#271)
 ### Deprecated
 ### Removed
 ### Deployment Changes
