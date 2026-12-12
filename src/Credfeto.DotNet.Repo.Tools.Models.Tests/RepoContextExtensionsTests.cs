@@ -11,6 +11,9 @@ namespace Credfeto.DotNet.Repo.Tools.Models.Tests;
 
 public sealed class RepoContextExtensionsTests : LoggingFolderCleanupTestBase
 {
+    private const string DockerfileName = "Dockerfile";
+    private const string RequirementsFileName = "requirements.txt";
+
     public RepoContextExtensionsTests(ITestOutputHelper output)
         : base(output) { }
 
@@ -73,41 +76,6 @@ public sealed class RepoContextExtensionsTests : LoggingFolderCleanupTestBase
         RepoContext context = this.CreateContext(repository);
 
         Assert.Equal(expected: hasSubmodules, actual: context.HasSubModules());
-    }
-
-    [Theory]
-    // Sort order: false, then true
-    [InlineData(false)]
-    [InlineData(true)]
-    public void HasDockerFilesDelegatesToDockerfilePresence(bool dockerfilePresent)
-    {
-        if (dockerfilePresent)
-        {
-            File.WriteAllText(
-                path: Path.Combine(path1: this.TempFolder, path2: "Dockerfile"),
-                contents: "FROM scratch"
-            );
-        }
-
-        RepoContext context = this.CreateContext();
-
-        Assert.Equal(expected: dockerfilePresent, actual: context.HasDockerFiles());
-    }
-
-    [Theory]
-    // Sort order: false, then true
-    [InlineData(false)]
-    [InlineData(true)]
-    public void HasPythonDelegatesToRequirementsPresence(bool requirementsPresent)
-    {
-        if (requirementsPresent)
-        {
-            File.WriteAllText(path: Path.Combine(path1: this.TempFolder, path2: "requirements.txt"), contents: "");
-        }
-
-        RepoContext context = this.CreateContext();
-
-        Assert.Equal(expected: requirementsPresent, actual: context.HasPython());
     }
 
     private (string RepoDir, string TemplateDir) CreateRepoAndTemplateDirs()
@@ -288,113 +256,220 @@ public sealed class RepoContextExtensionsTests : LoggingFolderCleanupTestBase
         Assert.Equal(expected: expected, actual: directories);
     }
 
-    [Fact]
-    public async Task HasDockerFilesFindsDockerfileInNestedFolder()
+    private static bool HasContainerOrScriptFiles(
+        in RepoContext context,
+        string fileName,
+        out IReadOnlyList<string>? directories
+    )
     {
-        await this.CreateFileAsync(
-            relativeDirectory: Path.Combine(path1: "src", path2: "Service"),
-            fileName: "Dockerfile"
-        );
-
-        RepoContext context = this.CreateContext();
-
-        Assert.True(condition: context.HasDockerFiles(), userMessage: "Should find a nested Dockerfile");
+        return fileName switch
+        {
+            DockerfileName => context.HasDockerFiles(out directories),
+            RequirementsFileName => context.HasPython(out directories),
+            _ => throw new ArgumentOutOfRangeException(
+                paramName: nameof(fileName),
+                actualValue: fileName,
+                message: "Not a Docker or Python dependency file"
+            ),
+        };
     }
 
     [Theory]
     // Sort order: alphabetical, ascending, case-insensitive
-    [InlineData(".claude/worktrees/x/src")]
-    [InlineData(".git")]
-    [InlineData(".vs")]
-    [InlineData("Bin")]
-    [InlineData("bin")]
-    [InlineData("NODE_MODULES")]
-    [InlineData("node_modules")]
-    [InlineData("Obj")]
-    [InlineData("obj")]
-    public async Task HasDockerFilesIgnoresDockerfileUnderIgnoredFoldersAsync(string ignoredFolder)
+    [InlineData(DockerfileName)]
+    [InlineData(RequirementsFileName)]
+    public void HasContainerOrScriptFilesReturnsFalseWhenFileAbsent(string fileName)
     {
-        await this.CreateFileAsync(relativeDirectory: ignoredFolder, fileName: "Dockerfile");
+        RepoContext context = this.CreateContext();
+
+        bool result = HasContainerOrScriptFiles(
+            context: context,
+            fileName: fileName,
+            directories: out IReadOnlyList<string>? directories
+        );
+
+        Assert.False(condition: result, userMessage: "Should not find " + fileName);
+        Assert.Null(directories);
+    }
+
+    [Theory]
+    // Sort order: alphabetical, ascending, case-insensitive
+    [InlineData(DockerfileName)]
+    [InlineData(RequirementsFileName)]
+    public async Task HasContainerOrScriptFilesReturnsRootDirectoryWhenFileAtRootAsync(string fileName)
+    {
+        await this.CreateFileAsync(relativeDirectory: string.Empty, fileName: fileName);
+
+        RepoContext context = this.CreateContext();
+
+        bool result = HasContainerOrScriptFiles(
+            context: context,
+            fileName: fileName,
+            directories: out IReadOnlyList<string>? directories
+        );
+
+        Assert.True(condition: result, userMessage: "Should find " + fileName);
+        // Sort order: ordinal, as returned by HasDockerFiles and HasPython
+        IReadOnlyList<string> expected = ["/"];
+        Assert.Equal(expected: expected, actual: directories);
+    }
+
+    [Theory]
+    // Sort order: alphabetical, ascending, case-insensitive
+    [InlineData(DockerfileName)]
+    [InlineData(RequirementsFileName)]
+    public async Task HasContainerOrScriptFilesReturnsNestedDirectoryWithForwardSlashesAsync(string fileName)
+    {
+        await this.CreateFileAsync(relativeDirectory: Path.Combine(path1: "src", path2: "Service"), fileName: fileName);
+
+        RepoContext context = this.CreateContext();
+
+        bool result = HasContainerOrScriptFiles(
+            context: context,
+            fileName: fileName,
+            directories: out IReadOnlyList<string>? directories
+        );
+
+        Assert.True(condition: result, userMessage: "Should find a nested " + fileName);
+        // Sort order: ordinal, as returned by HasDockerFiles and HasPython
+        IReadOnlyList<string> expected = ["/src/Service"];
+        Assert.Equal(expected: expected, actual: directories);
+    }
+
+    [Theory]
+    // Sort order: alphabetical, ascending, case-insensitive
+    [InlineData(DockerfileName)]
+    [InlineData(RequirementsFileName)]
+    public async Task HasContainerOrScriptFilesReturnsDirectoriesSortedOrdinallyRegardlessOfCreationOrderAsync(
+        string fileName
+    )
+    {
+        await this.CreateFileAsync(relativeDirectory: "tools", fileName: fileName);
+        await this.CreateFileAsync(relativeDirectory: "alpha", fileName: fileName);
+        await this.CreateFileAsync(
+            relativeDirectory: Path.Combine(path1: ".github", path2: "actions", path3: "x"),
+            fileName: fileName
+        );
+        await this.CreateFileAsync(relativeDirectory: "Beta", fileName: fileName);
+        await this.CreateFileAsync(relativeDirectory: ".devcontainer", fileName: fileName);
+        await this.CreateFileAsync(relativeDirectory: string.Empty, fileName: fileName);
+
+        RepoContext context = this.CreateContext();
+
+        bool result = HasContainerOrScriptFiles(
+            context: context,
+            fileName: fileName,
+            directories: out IReadOnlyList<string>? directories
+        );
+
+        Assert.True(condition: result, userMessage: "Should find " + fileName);
+        // Sort order: ordinal, as returned by HasDockerFiles and HasPython
+        IReadOnlyList<string> expected = ["/", "/.devcontainer", "/.github/actions/x", "/Beta", "/alpha", "/tools"];
+        Assert.Equal(expected: expected, actual: directories);
+    }
+
+    [Theory]
+    // Sort order: file name, then folder, each alphabetical, ascending, case-insensitive
+    [InlineData(DockerfileName, ".devcontainer", "/.devcontainer")]
+    [InlineData(DockerfileName, ".github/actions/x", "/.github/actions/x")]
+    [InlineData(DockerfileName, ".GitHub/actions/x", "/.GitHub/actions/x")]
+    [InlineData(RequirementsFileName, ".devcontainer", "/.devcontainer")]
+    [InlineData(RequirementsFileName, ".github/scripts", "/.github/scripts")]
+    public async Task HasContainerOrScriptFilesFindsFileInContainerToolingFoldersAsync(
+        string fileName,
+        string toolingFolder,
+        string expectedDirectory
+    )
+    {
+        await this.CreateFileAsync(relativeDirectory: toolingFolder, fileName: fileName);
+
+        RepoContext context = this.CreateContext();
+
+        bool result = HasContainerOrScriptFiles(
+            context: context,
+            fileName: fileName,
+            directories: out IReadOnlyList<string>? directories
+        );
+
+        Assert.True(condition: result, userMessage: "Should find " + fileName + " under " + toolingFolder);
+        // Sort order: ordinal, as returned by HasDockerFiles and HasPython
+        IReadOnlyList<string> expected = [expectedDirectory];
+        Assert.Equal(expected: expected, actual: directories);
+    }
+
+    [Theory]
+    // Sort order: file name, then folder, each alphabetical, ascending, case-insensitive
+    [InlineData(DockerfileName, ".claude/worktrees/x/src")]
+    [InlineData(DockerfileName, ".git")]
+    [InlineData(DockerfileName, ".idea")]
+    [InlineData(DockerfileName, ".vs")]
+    [InlineData(DockerfileName, "Bin")]
+    [InlineData(DockerfileName, "bin")]
+    [InlineData(DockerfileName, "NODE_MODULES")]
+    [InlineData(DockerfileName, "node_modules")]
+    [InlineData(DockerfileName, "Obj")]
+    [InlineData(DockerfileName, "obj")]
+    [InlineData(RequirementsFileName, ".claude/worktrees/x/src")]
+    [InlineData(RequirementsFileName, ".git")]
+    [InlineData(RequirementsFileName, ".idea")]
+    [InlineData(RequirementsFileName, ".vs")]
+    [InlineData(RequirementsFileName, "Bin")]
+    [InlineData(RequirementsFileName, "bin")]
+    [InlineData(RequirementsFileName, "NODE_MODULES")]
+    [InlineData(RequirementsFileName, "node_modules")]
+    [InlineData(RequirementsFileName, "Obj")]
+    [InlineData(RequirementsFileName, "obj")]
+    public async Task HasContainerOrScriptFilesIgnoresFileUnderIgnoredFoldersAsync(
+        string fileName,
+        string ignoredFolder
+    )
+    {
+        await this.CreateFileAsync(relativeDirectory: "src", fileName: fileName);
+        await this.CreateFileAsync(relativeDirectory: ignoredFolder, fileName: fileName);
         await this.CreateFileAsync(
             relativeDirectory: Path.Combine(path1: "src", path2: ignoredFolder, path3: "Debug"),
-            fileName: "Dockerfile"
+            fileName: fileName
         );
 
         RepoContext context = this.CreateContext();
 
-        Assert.False(
-            condition: context.HasDockerFiles(),
-            userMessage: "Should ignore Dockerfile under " + ignoredFolder
+        bool result = HasContainerOrScriptFiles(
+            context: context,
+            fileName: fileName,
+            directories: out IReadOnlyList<string>? directories
         );
+
+        Assert.True(condition: result, userMessage: "Should find " + fileName + " under src");
+        // Sort order: ordinal, as returned by HasDockerFiles and HasPython
+        IReadOnlyList<string> expected = ["/src"];
+        Assert.Equal(expected: expected, actual: directories);
     }
 
     [Theory]
-    // Sort order: alphabetical, ascending, case-insensitive
-    [InlineData(".devcontainer")]
-    [InlineData(".github/actions/x")]
-    public async Task HasDockerFilesFindsDockerfileInContainerToolingFoldersAsync(string toolingFolder)
+    // Sort order: file name, then lookalike, each alphabetical, ascending, case-insensitive
+    [InlineData(DockerfileName, "app.Dockerfile")]
+    [InlineData(DockerfileName, "dockerfile")]
+    [InlineData(DockerfileName, "Dockerfile.dev")]
+    [InlineData(RequirementsFileName, "dev-requirements.txt")]
+    [InlineData(RequirementsFileName, "requirements-dev.txt")]
+    [InlineData(RequirementsFileName, "Requirements.txt")]
+    public async Task HasContainerOrScriptFilesMatchesOnlyTheExactFileNameAsync(
+        string fileName,
+        string lookalikeFileName
+    )
     {
-        await this.CreateFileAsync(relativeDirectory: toolingFolder, fileName: "Dockerfile");
+        await this.CreateFileAsync(relativeDirectory: "src", fileName: lookalikeFileName);
 
         RepoContext context = this.CreateContext();
 
-        Assert.True(
-            condition: context.HasDockerFiles(),
-            userMessage: "Should find a Dockerfile under " + toolingFolder
-        );
-    }
-
-    [Fact]
-    public async Task HasPythonFindsRequirementsInGithubScriptsFolder()
-    {
-        await this.CreateFileAsync(
-            relativeDirectory: Path.Combine(path1: ".github", path2: "scripts"),
-            fileName: "requirements.txt"
+        bool result = HasContainerOrScriptFiles(
+            context: context,
+            fileName: fileName,
+            directories: out IReadOnlyList<string>? directories
         );
 
-        RepoContext context = this.CreateContext();
-
-        Assert.True(condition: context.HasPython(), userMessage: "Should find requirements.txt under .github/scripts");
-    }
-
-    [Fact]
-    public async Task HasPythonFindsRequirementsInNestedFolder()
-    {
-        await this.CreateFileAsync(
-            relativeDirectory: Path.Combine(path1: "tools", path2: "scripts"),
-            fileName: "requirements.txt"
-        );
-
-        RepoContext context = this.CreateContext();
-
-        Assert.True(condition: context.HasPython(), userMessage: "Should find a nested requirements.txt");
-    }
-
-    [Theory]
-    // Sort order: alphabetical, ascending, case-insensitive
-    [InlineData(".claude/worktrees/x/src")]
-    [InlineData(".git")]
-    [InlineData(".vs")]
-    [InlineData("Bin")]
-    [InlineData("bin")]
-    [InlineData("NODE_MODULES")]
-    [InlineData("node_modules")]
-    [InlineData("Obj")]
-    [InlineData("obj")]
-    public async Task HasPythonIgnoresRequirementsUnderIgnoredFoldersAsync(string ignoredFolder)
-    {
-        await this.CreateFileAsync(relativeDirectory: ignoredFolder, fileName: "requirements.txt");
-        await this.CreateFileAsync(
-            relativeDirectory: Path.Combine(path1: "src", path2: ignoredFolder, path3: "Debug"),
-            fileName: "requirements.txt"
-        );
-
-        RepoContext context = this.CreateContext();
-
-        Assert.False(
-            condition: context.HasPython(),
-            userMessage: "Should ignore requirements.txt under " + ignoredFolder
-        );
+        Assert.False(condition: result, userMessage: "Should not treat " + lookalikeFileName + " as " + fileName);
+        Assert.Null(directories);
     }
 
     private Task CreateGlobalJsonAsync(string relativeDirectory)

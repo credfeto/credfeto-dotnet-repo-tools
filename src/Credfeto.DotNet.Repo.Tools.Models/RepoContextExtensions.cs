@@ -36,25 +36,28 @@ public static class RepoContextExtensions
         return repoContext.Repository.HasSubmodules;
     }
 
-    public static bool HasDockerFiles(this in RepoContext repoContext)
+    public static bool HasDockerFiles(
+        this in RepoContext repoContext,
+        [NotNullWhen(true)] out IReadOnlyList<string>? directories
+    )
     {
-        return repoContext.HasFiles(fileName: "Dockerfile");
+        return repoContext.HasDependabotDirectoriesContaining(
+            fileName: "Dockerfile",
+            shouldRecurse: ShouldRecurseIncludingContainerAndScriptFolders,
+            directories: out directories
+        );
     }
 
-    public static bool HasPython(this in RepoContext repoContext)
+    public static bool HasPython(
+        this in RepoContext repoContext,
+        [NotNullWhen(true)] out IReadOnlyList<string>? directories
+    )
     {
-        return repoContext.HasFiles(fileName: "requirements.txt");
-    }
-
-    private static bool HasFiles(this in RepoContext repoContext, string fileName)
-    {
-        // Docker and Python files legitimately live in .devcontainer and .github (container actions, workflow scripts)
-        return repoContext
-            .GetFilesOutsideIgnoredFolders(
-                fileName: fileName,
-                shouldRecurse: ShouldRecurseIncludingContainerAndScriptFolders
-            )
-            .Any();
+        return repoContext.HasDependabotDirectoriesContaining(
+            fileName: "requirements.txt",
+            shouldRecurse: ShouldRecurseIncludingContainerAndScriptFolders,
+            directories: out directories
+        );
     }
 
     public static bool HasNonStandardGithubActions(this in RepoContext repoContext, string templatePath)
@@ -128,7 +131,11 @@ public static class RepoContextExtensions
         [NotNullWhen(true)] out IReadOnlyList<string>? directories
     )
     {
-        return repoContext.HasDependabotDirectoriesContaining(fileName: "package.json", directories: out directories);
+        return repoContext.HasDependabotDirectoriesContaining(
+            fileName: "package.json",
+            shouldRecurse: ShouldRecurseOutsideIgnoredFolders,
+            directories: out directories
+        );
     }
 
     public static bool HasGlobalJson(
@@ -136,12 +143,17 @@ public static class RepoContextExtensions
         [NotNullWhen(true)] out IReadOnlyList<string>? directories
     )
     {
-        return repoContext.HasDependabotDirectoriesContaining(fileName: "global.json", directories: out directories);
+        return repoContext.HasDependabotDirectoriesContaining(
+            fileName: "global.json",
+            shouldRecurse: ShouldRecurseOutsideIgnoredFolders,
+            directories: out directories
+        );
     }
 
     private static bool HasDependabotDirectoriesContaining(
         this in RepoContext repoContext,
         string fileName,
+        FileSystemEnumerable<string>.FindPredicate shouldRecurse,
         [NotNullWhen(true)] out IReadOnlyList<string>? directories
     )
     {
@@ -149,7 +161,7 @@ public static class RepoContextExtensions
         IReadOnlyList<string> dirs =
         [
             .. repoContext
-                .GetFilesOutsideIgnoredFolders(fileName: fileName, shouldRecurse: ShouldRecurseOutsideIgnoredFolders)
+                .GetFilesOutsideIgnoredFolders(fileName: fileName, shouldRecurse: shouldRecurse)
                 .ToDependabotDirectories(repoContext.WorkingDirectory.Length)
                 .Order(StringComparer.Ordinal),
         ];
@@ -191,6 +203,7 @@ public static class RepoContextExtensions
 
     private static bool ShouldRecurseIncludingContainerAndScriptFolders(ref FileSystemEntry entry)
     {
+        // Docker and Python files legitimately live in .devcontainer and .github (container actions, workflow scripts)
         return IsContainerOrScriptToolingFolder(entry.FileName) || !IsIgnoredFolder(entry.FileName);
     }
 

@@ -354,11 +354,16 @@ public sealed class DependaBotConfigBuilderTests : LoggingTestBase, IDisposable
 
     private Task CreateGlobalJsonAsync(string relativeDirectory)
     {
+        return this.CreateFileAsync(relativeDirectory: relativeDirectory, fileName: "global.json");
+    }
+
+    private Task CreateFileAsync(string relativeDirectory, string fileName)
+    {
         string directory = Path.Combine(path1: this._tempFolder, path2: relativeDirectory);
         Directory.CreateDirectory(directory);
 
         return File.WriteAllTextAsync(
-            path: Path.Combine(path1: directory, path2: "global.json"),
+            path: Path.Combine(path1: directory, path2: fileName),
             contents: "{}",
             cancellationToken: this.CancellationToken()
         );
@@ -410,40 +415,175 @@ public sealed class DependaBotConfigBuilderTests : LoggingTestBase, IDisposable
         ];
     }
 
-    [Fact]
-    public async Task WithDockerFileGeneratesDockerSection()
+    [Theory]
+    // Sort order: ecosystem, alphabetical, ascending, case-insensitive
+    [InlineData("docker", "docker", "Dockerfile")]
+    [InlineData("pip", "python", "requirements.txt")]
+    public async Task WithFileAtRootOnlyGeneratesRootSectionAsync(
+        string ecoSystem,
+        string packageTypeLabel,
+        string fileName
+    )
     {
-        IGitRepository repository = this.CreateRepository();
-        RepoContext repoContext = new(Repository: repository, ChangeLogFileName: "CHANGELOG.md");
-        await File.WriteAllTextAsync(
-            path: Path.Combine(this._tempFolder, "Dockerfile"),
-            contents: "FROM ubuntu:latest",
-            cancellationToken: this.CancellationToken()
-        );
+        await this.CreateFileAsync(relativeDirectory: string.Empty, fileName: fileName);
 
-        string result = await this._dependaBotConfigBuilder.BuildDependabotConfigAsync(
-            repoContext: repoContext,
-            templateFolder: this._tempFolder,
-            dotNetFiles: EmptyDotNetFiles(),
-            packages: [],
-            cancellationToken: this.CancellationToken()
-        );
+        string result = await this.BuildConfigWithoutDotNetAsync();
 
-        this.Output.WriteLine(result);
-        Assert.Contains("- package-ecosystem: docker", result, StringComparison.Ordinal);
+        Assert.Equal(
+            expected: EcosystemExpectedDocument(ecoSystem: ecoSystem, packageTypeLabel: packageTypeLabel, "/"),
+            actual: result,
+            comparer: StringComparer.Ordinal
+        );
     }
 
-    [Fact]
-    public async Task WithPythonFileGeneratesPipSection()
+    [Theory]
+    // Sort order: ecosystem, alphabetical, ascending, case-insensitive
+    [InlineData("docker", "docker", "Dockerfile")]
+    [InlineData("pip", "python", "requirements.txt")]
+    public async Task WithFileInSubfolderOnlyGeneratesSubfolderSectionAsync(
+        string ecoSystem,
+        string packageTypeLabel,
+        string fileName
+    )
+    {
+        await this.CreateFileAsync(relativeDirectory: Path.Combine(path1: "src", path2: "Service"), fileName: fileName);
+
+        string result = await this.BuildConfigWithoutDotNetAsync();
+
+        Assert.Equal(
+            expected: EcosystemExpectedDocument(
+                ecoSystem: ecoSystem,
+                packageTypeLabel: packageTypeLabel,
+                "/src/Service"
+            ),
+            actual: result,
+            comparer: StringComparer.Ordinal
+        );
+    }
+
+    [Theory]
+    // Sort order: ecosystem, alphabetical, ascending, case-insensitive
+    [InlineData("docker", "docker", "Dockerfile")]
+    [InlineData("pip", "python", "requirements.txt")]
+    public async Task WithFileAtRootAndInSubfoldersGeneratesSectionForEachInOrdinalOrderAsync(
+        string ecoSystem,
+        string packageTypeLabel,
+        string fileName
+    )
+    {
+        await this.CreateFileAsync(relativeDirectory: "tools", fileName: fileName);
+        await this.CreateFileAsync(relativeDirectory: "Beta", fileName: fileName);
+        await this.CreateFileAsync(relativeDirectory: "alpha", fileName: fileName);
+        await this.CreateFileAsync(relativeDirectory: string.Empty, fileName: fileName);
+
+        string result = await this.BuildConfigWithoutDotNetAsync();
+
+        Assert.Equal(
+            expected: EcosystemExpectedDocument(
+                ecoSystem: ecoSystem,
+                packageTypeLabel: packageTypeLabel,
+                "/",
+                "/Beta",
+                "/alpha",
+                "/tools"
+            ),
+            actual: result,
+            comparer: StringComparer.Ordinal
+        );
+    }
+
+    [Theory]
+    // Sort order: ecosystem, alphabetical, ascending, case-insensitive
+    [InlineData("docker", "docker", "Dockerfile")]
+    [InlineData("pip", "python", "requirements.txt")]
+    public async Task WithFileUnderDevContainerAndGithubFoldersGeneratesSectionForEachAsync(
+        string ecoSystem,
+        string packageTypeLabel,
+        string fileName
+    )
+    {
+        await this.CreateFileAsync(
+            relativeDirectory: Path.Combine(path1: ".github", path2: "actions", path3: "build"),
+            fileName: fileName
+        );
+        await this.CreateFileAsync(relativeDirectory: ".devcontainer", fileName: fileName);
+
+        string result = await this.BuildConfigWithoutDotNetAsync();
+
+        Assert.Equal(
+            expected: EcosystemExpectedDocument(
+                ecoSystem: ecoSystem,
+                packageTypeLabel: packageTypeLabel,
+                "/.devcontainer",
+                "/.github/actions/build"
+            ),
+            actual: result,
+            comparer: StringComparer.Ordinal
+        );
+    }
+
+    [Theory]
+    // Sort order: ecosystem, then folder, each alphabetical, ascending, case-insensitive
+    [InlineData("docker", "docker", "Dockerfile", ".claude/worktrees/x")]
+    [InlineData("docker", "docker", "Dockerfile", ".git")]
+    [InlineData("docker", "docker", "Dockerfile", ".vs")]
+    [InlineData("docker", "docker", "Dockerfile", "Bin")]
+    [InlineData("docker", "docker", "Dockerfile", "node_modules/some-package")]
+    [InlineData("docker", "docker", "Dockerfile", "obj")]
+    [InlineData("pip", "python", "requirements.txt", ".claude/worktrees/x")]
+    [InlineData("pip", "python", "requirements.txt", ".git")]
+    [InlineData("pip", "python", "requirements.txt", ".vs")]
+    [InlineData("pip", "python", "requirements.txt", "Bin")]
+    [InlineData("pip", "python", "requirements.txt", "node_modules/some-package")]
+    [InlineData("pip", "python", "requirements.txt", "obj")]
+    public async Task WithFileUnderSkippedFoldersGeneratesSectionOnlyForRealFoldersAsync(
+        string ecoSystem,
+        string packageTypeLabel,
+        string fileName,
+        string skippedFolder
+    )
+    {
+        await this.CreateFileAsync(relativeDirectory: "src", fileName: fileName);
+        await this.CreateFileAsync(relativeDirectory: skippedFolder, fileName: fileName);
+        await this.CreateFileAsync(
+            relativeDirectory: Path.Combine(path1: "src", path2: skippedFolder),
+            fileName: fileName
+        );
+
+        string result = await this.BuildConfigWithoutDotNetAsync();
+
+        Assert.Equal(
+            expected: EcosystemExpectedDocument(ecoSystem: ecoSystem, packageTypeLabel: packageTypeLabel, "/src"),
+            actual: result,
+            comparer: StringComparer.Ordinal
+        );
+    }
+
+    [Theory]
+    // Sort order: alphabetical, ascending, case-insensitive
+    [InlineData(".claude/worktrees/x")]
+    [InlineData("bin")]
+    [InlineData("node_modules")]
+    public async Task WithFilesOnlyUnderSkippedFoldersGeneratesNoSectionsAsync(string skippedFolder)
+    {
+        await this.CreateFileAsync(relativeDirectory: skippedFolder, fileName: "Dockerfile");
+        await this.CreateFileAsync(relativeDirectory: skippedFolder, fileName: "requirements.txt");
+
+        string result = await this.BuildConfigWithoutDotNetAsync();
+
+        Assert.Equal(
+            expected: string.Join(separator: LineFeed, values: HeaderLines) + LineFeed,
+            actual: result,
+            comparer: StringComparer.Ordinal
+        );
+    }
+
+    private async Task<string> BuildConfigWithoutDotNetAsync()
     {
         IGitRepository repository = this.CreateRepository();
         RepoContext repoContext = new(Repository: repository, ChangeLogFileName: "CHANGELOG.md");
-        await File.WriteAllTextAsync(
-            path: Path.Combine(this._tempFolder, "requirements.txt"),
-            contents: "requests==2.28.0",
-            cancellationToken: this.CancellationToken()
-        );
 
+        // The repository is its own template so any .github content is standard and no github-actions section is added
         string result = await this._dependaBotConfigBuilder.BuildDependabotConfigAsync(
             repoContext: repoContext,
             templateFolder: this._tempFolder,
@@ -453,7 +593,36 @@ public sealed class DependaBotConfigBuilderTests : LoggingTestBase, IDisposable
         );
 
         this.Output.WriteLine(result);
-        Assert.Contains("- package-ecosystem: pip", result, StringComparison.Ordinal);
+
+        return result;
+    }
+
+    private static string EcosystemExpectedDocument(
+        string ecoSystem,
+        string packageTypeLabel,
+        params IReadOnlyList<string> directories
+    )
+    {
+        // Sort order: document order, header first, then one ecosystem block per directory in the order given
+        IReadOnlyList<string> lines =
+        [
+            .. HeaderLines,
+            .. directories.SelectMany(
+                // Sort order: document order, a blank separator line before every block after the first
+                (directory, index) =>
+                {
+                    IEnumerable<string> block = EcosystemBlock(
+                        ecoSystem: ecoSystem,
+                        packageTypeLabel: packageTypeLabel,
+                        directory: directory
+                    );
+
+                    return index == 0 ? block : ["", .. block];
+                }
+            ),
+        ];
+
+        return string.Join(separator: LineFeed, values: lines) + LineFeed;
     }
 
     [Fact]
