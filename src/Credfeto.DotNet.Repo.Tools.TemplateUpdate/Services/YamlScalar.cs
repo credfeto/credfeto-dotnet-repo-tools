@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 using System.Text;
 
@@ -15,12 +16,28 @@ internal static class YamlScalar
     {
         StringBuilder builder = new StringBuilder(capacity: value.Length + 2).Append(Quote);
 
-        foreach (char character in value)
+        ReadOnlySpan<char> remaining = value;
+
+        while (!remaining.IsEmpty)
         {
-            builder = AppendEscaped(builder: builder, character: character);
+            if (StartsWithSurrogatePair(remaining))
+            {
+                builder = builder.Append(remaining[..2]);
+                remaining = remaining[2..];
+            }
+            else
+            {
+                builder = AppendEscaped(builder: builder, character: remaining[0]);
+                remaining = remaining[1..];
+            }
         }
 
         return builder.Append(Quote).ToString();
+    }
+
+    private static bool StartsWithSurrogatePair(in ReadOnlySpan<char> text)
+    {
+        return text.Length >= 2 && char.IsSurrogatePair(highSurrogate: text[0], lowSurrogate: text[1]);
     }
 
     private static StringBuilder AppendEscaped(StringBuilder builder, char character)
@@ -44,6 +61,9 @@ internal static class YamlScalar
     private static bool MustEscapeAsCodePoint(char character)
     {
         // YAML treats U+2028/U+2029 as line breaks and U+FEFF as a byte order mark, none of which survive unescaped inside a scalar.
-        return char.IsControl(character) || character is LineSeparator or ParagraphSeparator or ByteOrderMark;
+        // A surrogate reaching here is unpaired (pairs are copied whole), and UTF-8 cannot encode it raw.
+        return char.IsControl(character)
+            || char.IsSurrogate(character)
+            || character is LineSeparator or ParagraphSeparator or ByteOrderMark;
     }
 }

@@ -532,6 +532,95 @@ public sealed class DependabotConfigWriterTests : TestBase
         );
     }
 
+    [Theory]
+    // Sort order: code unit, ascending, then suffix (end of value before middle of value)
+    [InlineData(0xD800, "D800", "")]
+    [InlineData(0xD800, "D800", "b")]
+    [InlineData(0xDBFF, "DBFF", "b")]
+    [InlineData(0xDC00, "DC00", "")]
+    [InlineData(0xDC00, "DC00", "b")]
+    [InlineData(0xDFFF, "DFFF", "b")]
+    public static void AddBaseConfigEscapesLoneSurrogateInDirectory(int codeUnit, string expectedHex, string suffix)
+    {
+        List<string> config = DependabotConfigWriter.StartConfig();
+
+        DependabotConfigWriter.AddBaseConfig(
+            config: config,
+            ecoSystem: "nuget",
+            directory: "/a" + (char)codeUnit + suffix,
+            packageTypeLabel: "nuget",
+            reviewer: "credfeto"
+        );
+
+        Assert.Contains(
+            expected: "    directory: \"/a\\u" + expectedHex + suffix + "\"",
+            collection: config,
+            comparer: StringComparer.Ordinal
+        );
+    }
+
+    [Fact]
+    public static void AddBaseConfigEscapesBothHalvesOfReversedSurrogatePairInDirectory()
+    {
+        List<string> config = DependabotConfigWriter.StartConfig();
+
+        DependabotConfigWriter.AddBaseConfig(
+            config: config,
+            ecoSystem: "nuget",
+            directory: "/a" + (char)0xDE00 + (char)0xD83D + "b",
+            packageTypeLabel: "nuget",
+            reviewer: "credfeto"
+        );
+
+        Assert.Contains(
+            expected: "    directory: \"/a\\uDE00\\uD83Db\"",
+            collection: config,
+            comparer: StringComparer.Ordinal
+        );
+    }
+
+    [Fact]
+    public static void AddBaseConfigEscapesHighSurrogateFollowedByAnotherHighSurrogateButKeepsTheTrailingPair()
+    {
+        List<string> config = DependabotConfigWriter.StartConfig();
+        string pair = new([(char)0xD83D, (char)0xDE00]);
+
+        DependabotConfigWriter.AddBaseConfig(
+            config: config,
+            ecoSystem: "nuget",
+            directory: "/a" + (char)0xD83D + pair + "b",
+            packageTypeLabel: "nuget",
+            reviewer: "credfeto"
+        );
+
+        Assert.Contains(
+            expected: "    directory: \"/a\\uD83D" + pair + "b\"",
+            collection: config,
+            comparer: StringComparer.Ordinal
+        );
+    }
+
+    [Fact]
+    public static void AddBaseConfigKeepsValidSurrogatePairInDirectoryUnescaped()
+    {
+        List<string> config = DependabotConfigWriter.StartConfig();
+        string directory = "/a" + (char)0xD83D + (char)0xDE00 + "b";
+
+        DependabotConfigWriter.AddBaseConfig(
+            config: config,
+            ecoSystem: "nuget",
+            directory: directory,
+            packageTypeLabel: "nuget",
+            reviewer: "credfeto"
+        );
+
+        Assert.Contains(
+            expected: "    directory: \"" + directory + "\"",
+            collection: config,
+            comparer: StringComparer.Ordinal
+        );
+    }
+
     [Fact]
     public void AddBaseConfigEscapesPackageTypeLabel()
     {
