@@ -459,6 +459,144 @@ public sealed class DependabotConfigWriterTests : TestBase
         );
     }
 
+    [Theory]
+    // Sort order: escape kind (quote, backslash, both, control characters)
+    [InlineData("/odd\"dir", "\"/odd\\\"dir\"")]
+    [InlineData("/odd\\dir", "\"/odd\\\\dir\"")]
+    [InlineData("/a\"b\\c", "\"/a\\\"b\\\\c\"")]
+    [InlineData("/a\tb\nc\rd\u0000e\u007Ff\u0085g", "\"/a\\u0009b\\u000Ac\\u000Dd\\u0000e\\u007Ff\\u0085g\"")]
+    public static void AddBaseConfigEscapesDirectoryAsYamlDoubleQuotedScalar(string directory, string expectedScalar)
+    {
+        List<string> config = DependabotConfigWriter.StartConfig();
+
+        DependabotConfigWriter.AddBaseConfig(
+            config: config,
+            ecoSystem: "nuget",
+            directory: directory,
+            packageTypeLabel: "nuget",
+            reviewer: "credfeto"
+        );
+
+        Assert.Contains(
+            expected: "    directory: " + expectedScalar,
+            collection: config,
+            comparer: StringComparer.Ordinal
+        );
+    }
+
+    [Theory]
+    // Sort order: code point, ascending
+    [InlineData(0x2028, "2028")]
+    [InlineData(0x2029, "2029")]
+    [InlineData(0xFEFF, "FEFF")]
+    public static void AddBaseConfigEscapesYamlLineBreaksAndByteOrderMarkInDirectory(int codePoint, string expectedHex)
+    {
+        List<string> config = DependabotConfigWriter.StartConfig();
+
+        DependabotConfigWriter.AddBaseConfig(
+            config: config,
+            ecoSystem: "nuget",
+            directory: "/a" + (char)codePoint + "b",
+            packageTypeLabel: "nuget",
+            reviewer: "credfeto"
+        );
+
+        Assert.Contains(
+            expected: "    directory: \"/a\\u" + expectedHex + "b\"",
+            collection: config,
+            comparer: StringComparer.Ordinal
+        );
+    }
+
+    [Theory]
+    // Sort order: code point, ascending
+    [InlineData(0x00E9)]
+    [InlineData(0x65E5)]
+    public static void AddBaseConfigKeepsPrintableNonAsciiDirectoryCharactersUnescaped(int codePoint)
+    {
+        List<string> config = DependabotConfigWriter.StartConfig();
+        string directory = "/a" + (char)codePoint + "b";
+
+        DependabotConfigWriter.AddBaseConfig(
+            config: config,
+            ecoSystem: "nuget",
+            directory: directory,
+            packageTypeLabel: "nuget",
+            reviewer: "credfeto"
+        );
+
+        Assert.Contains(
+            expected: "    directory: \"" + directory + "\"",
+            collection: config,
+            comparer: StringComparer.Ordinal
+        );
+    }
+
+    [Fact]
+    public void AddBaseConfigEscapesPackageTypeLabel()
+    {
+        List<string> config = DependabotConfigWriter.StartConfig();
+
+        DependabotConfigWriter.AddBaseConfig(
+            config: config,
+            ecoSystem: "nuget",
+            directory: "/",
+            packageTypeLabel: "odd\"label\\x",
+            reviewer: "credfeto"
+        );
+
+        Assert.Contains(
+            expected: "      - \"odd\\\"label\\\\x\"",
+            collection: config,
+            comparer: StringComparer.Ordinal
+        );
+    }
+
+    [Fact]
+    public void AddIgnoredPackagesEscapesPackageIds()
+    {
+        List<string> config = [];
+
+        DependabotConfigWriter.AddIgnoredPackages(
+            config: config,
+            packages: [ExactPackage("Odd\"Exact"), WildcardPackage("Odd\\Wild")]
+        );
+
+        Assert.Equal(
+            expected:
+            [
+                "    ignore:",
+                "      - dependency-name: \"Odd\\\"Exact\"",
+                "      - dependency-name: \"Odd\\\\Wild.*\"",
+            ],
+            actual: config
+        );
+    }
+
+    [Fact]
+    public void AddGroupsEscapesPatterns()
+    {
+        List<string> config = [];
+
+        DependabotConfigWriter.AddGroups(
+            config: config,
+            groups: [new(Name: "odd", AppliesTo: "version-updates", Patterns: ["a\"b", "c\\d"])]
+        );
+
+        Assert.Equal(
+            expected:
+            [
+                "    groups:",
+                "      odd:",
+                "        applies-to: version-updates",
+                "        patterns:",
+                "          - \"a\\\"b\"",
+                "          - \"c\\\\d\"",
+            ],
+            actual: config
+        );
+    }
+
     private static IReadOnlyList<string> BaseBlock(
         string ecoSystem,
         string directory,
