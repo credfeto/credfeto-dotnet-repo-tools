@@ -11,6 +11,18 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ## [Unreleased]
 ### Security
 ### Added
+### Fixed
+### Changed
+### Deprecated
+### Removed
+### Deployment Changes
+
+<!--
+Releases that have at least been deployed to staging, BUT NOT necessarily released to live.  Changes should be moved from [Unreleased] into here as they are merged into the appropriate release branch
+-->
+
+## [1.5.53] - 2026-12-13
+### Added
 - Integration tests for DotNetBuild and DotNetSolutionCheck in a new test project (#278)
 ### Fixed
 - Dependabot nuget section points at each folder holding global.json, so the pinned SDK is used (#427)
@@ -27,13 +39,6 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 - Dependencies - Updated Credfeto.Version.Information.Generator to 1.0.157.2035
 - Dependencies - Updated FunFair.Test.Common and FunFair.Test.Source.Generator to 6.4.8.3147
 - Dependencies - Updated Meziantou.Analyzer to 3.0.354
-### Deprecated
-### Removed
-### Deployment Changes
-
-<!--
-Releases that have at least been deployed to staging, BUT NOT necessarily released to live.  Changes should be moved from [Unreleased] into here as they are merged into the appropriate release branch
--->
 
 ## [1.5.52] - 2026-12-11
 ### Changed
