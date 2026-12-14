@@ -12,6 +12,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Security
 ### Added
 ### Fixed
+- Use EnableConfigurationBindingGenerator instead of the obsolete Binder property in rewriter
 ### Changed
 ### Deprecated
 ### Removed
