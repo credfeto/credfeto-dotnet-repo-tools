@@ -78,7 +78,7 @@ public sealed class DependaBotConfigBuilder : IDependaBotConfigBuilder
             this.AddEcosystemSection(
                 config: config,
                 ecoSystem: "gitsubmodule",
-                packageTypeLabel: "submodule",
+                packageTypeLabel: CommonLabels.SubModule,
                 directory: RootDirectory
             );
         }
@@ -101,7 +101,7 @@ public sealed class DependaBotConfigBuilder : IDependaBotConfigBuilder
             this.AddEcosystemSections(
                 config: config,
                 ecoSystem: "docker",
-                packageTypeLabel: "docker",
+                packageTypeLabel: CommonLabels.Docker,
                 directories: dockerDirectories
             );
         }
@@ -111,7 +111,7 @@ public sealed class DependaBotConfigBuilder : IDependaBotConfigBuilder
             this.AddEcosystemSection(
                 config: config,
                 ecoSystem: "github-actions",
-                packageTypeLabel: "github-actions",
+                packageTypeLabel: CommonLabels.GitHubActions,
                 directory: RootDirectory
             );
         }
@@ -121,7 +121,7 @@ public sealed class DependaBotConfigBuilder : IDependaBotConfigBuilder
             this.AddEcosystemSections(
                 config: config,
                 ecoSystem: "pip",
-                packageTypeLabel: "python",
+                packageTypeLabel: CommonLabels.Python,
                 directories: pythonDirectories
             );
         }
@@ -184,7 +184,7 @@ public sealed class DependaBotConfigBuilder : IDependaBotConfigBuilder
         DependabotConfigWriter.AddNuGetSection(
             config: config,
             directory: directory,
-            packageTypeLabel: "nuget",
+            packageTypeLabel: CommonLabels.DotNet,
             reviewer: Reviewer,
             packages: packages
         );
@@ -197,7 +197,7 @@ public sealed class DependaBotConfigBuilder : IDependaBotConfigBuilder
         DependabotConfigWriter.AddNpmSection(
             config: config,
             directory: directory,
-            packageTypeLabel: "npm",
+            packageTypeLabel: CommonLabels.Npm,
             reviewer: Reviewer,
             groups: NpmGroups
         );
