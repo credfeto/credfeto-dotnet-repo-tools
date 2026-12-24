@@ -10,7 +10,7 @@ namespace Credfeto.DotNet.Repo.Tools.TemplateUpdate.Services;
 
 public sealed class LabelsBuilder : ILabelsBuilder
 {
-    private const char LineFeed = '\n';
+    private const char LINE_FEED = '\n';
 
     // Keep entries sorted by Name (case-insensitive, ordinal) when adding new labels.
     private static readonly IReadOnlyList<LabelConfig> BaseLabels =
@@ -40,11 +40,12 @@ public sealed class LabelsBuilder : ILabelsBuilder
         ),
         new(Name: "dependencies", Description: "Updates to dependencies", Colour: "0366d6", [], []),
         new(Name: "DO NOT MERGE", Description: "This pull request should not be merged yet", Colour: "ff0000", [], []),
-        new(Name: "dotnet", Description: "Dotnet package updates", Colour: "db6baa", ["src/**/*.csproj"], []),
+        new(Name: CommonLabels.Docker, Description: "Docker updates", Colour: "db6baa", ["**/docker-compose.yml", "**/docker-compose.*.yml", "**/Dockerfile"], []),
+        new(Name: CommonLabels.DotNet, Description: "Dotnet package updates", Colour: "db6baa", ["src/**/*.csproj"], []),
         new(Name: "Editorconfig", Description: "Editor config file change", Colour: "00dead", [".editorconfig"], []),
         new(Name: "Enhancement", Description: "Enhancement to project", Colour: "a2eeef", [], []),
         new(
-            Name: "github-actions",
+            Name: CommonLabels.GitHubActions,
             Description: "Github actions workflow files",
             Colour: "e09cf4",
             [".github/workflows/*.yml", ".github/actions/*.yml"],
@@ -76,7 +77,7 @@ public sealed class LabelsBuilder : ILabelsBuilder
             []
         ),
         new(
-            Name: "npm",
+            Name: CommonLabels.Npm,
             Description: "npm package update",
             Colour: "e99695",
             ["./**/package.json", "./**/package-lock.json"],
@@ -89,6 +90,13 @@ public sealed class LabelsBuilder : ILabelsBuilder
             Description: "Powershell Source Files",
             Colour: "23bc12",
             ["./**/*.ps1", "./**/*.psm1"],
+            []
+        ),
+        new(
+            Name: CommonLabels.Python,
+            Description: "Python Source Files",
+            Colour: "23bc12",
+            ["./**/*.py"],
             []
         ),
         new(Name: "Read Me", Description: "Repository readme file", Colour: "5319e7", ["README.md"], []),
@@ -108,6 +116,13 @@ public sealed class LabelsBuilder : ILabelsBuilder
             Description: "Ruleset for static code analysis files",
             Colour: "00dead",
             ["src/CodeAnalysis.ruleset", ".globalconfig"],
+            []
+        ),
+        new(
+            Name: CommonLabels.SubModule,
+            Description: "Git SubModule",
+            Colour: "23bc12",
+            [],
             []
         ),
         new(Name: "Tech Debt", Description: "Technical debt", Colour: "30027a", [], []),
@@ -283,14 +298,14 @@ public sealed class LabelsBuilder : ILabelsBuilder
 
     private static StringBuilder AppendLf(StringBuilder builder, string line)
     {
-        return builder.Append(line).Append(LineFeed);
+        return builder.Append(line).Append(LINE_FEED);
     }
 
     private static StringBuilder WithBlankLine(StringBuilder builder, ref bool first)
     {
         if (!first)
         {
-            builder = builder.Append(LineFeed);
+            builder = builder.Append(LINE_FEED);
         }
 
         first = false;
