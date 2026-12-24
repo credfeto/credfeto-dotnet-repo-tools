@@ -13,6 +13,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Added
 ### Fixed
 ### Changed
+- Added missing labels for docker, python
 ### Deprecated
 ### Removed
 ### Deployment Changes
