@@ -30,6 +30,7 @@ Releases that have at least been deployed to staging, BUT NOT necessarily releas
 - Values written to dependabot and labels YAML are escaped as YAML double-quoted scalars (#430)
 - Dependabot docker and pip sections are generated per folder holding the file (#450)
 ### Changed
+- cscleanup uses ConsoleAppFramework instead of Cocona; an unknown option now exits 1 (was 129)
 - Git and dotnet are run from resolved absolute paths, so PATH lookups cannot redirect them (#274)
 - Dependencies - Updated FunFair.BuildVersion to 6.2.21.2636
 - Labeler and labels configuration updated for the new integration tests project (#278)
