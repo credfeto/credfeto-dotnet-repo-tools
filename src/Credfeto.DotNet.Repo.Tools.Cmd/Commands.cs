@@ -5,7 +5,6 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using ConsoleAppFramework;
 using Credfeto.DotNet.Repo.Tools.Build.Interfaces;
 using Credfeto.DotNet.Repo.Tools.CleanUp.Interfaces;
 using Credfeto.DotNet.Repo.Tools.Cmd.Constants;
@@ -60,12 +59,6 @@ public sealed class Commands
         this._logger = logger;
     }
 
-    [Command(CommandNames.UpdatePackages)]
-    [SuppressMessage(
-        category: "Meziantou.Analyzer",
-        checkId: "MA0109: Consider adding an overload with a Span<T> or Memory<T>",
-        Justification = "ConsoleAppFramework binds array options to string[]"
-    )]
     public async Task<int> UpdatePackagesAsync(
         string repositories,
         string template,
@@ -73,9 +66,9 @@ public sealed class Commands
         string packages,
         string work,
         string release,
-        string? cache = null,
-        string[]? source = null,
-        CancellationToken cancellationToken = default
+        string? cache,
+        IReadOnlyList<string> source,
+        CancellationToken cancellationToken
     )
     {
         try
@@ -110,7 +103,7 @@ public sealed class Commands
         string packagesFileName,
         string workFolder,
         string releaseConfigFileName,
-        IReadOnlyList<string>? source,
+        IReadOnlyList<string> source,
         CancellationToken cancellationToken
     )
     {
@@ -129,7 +122,7 @@ public sealed class Commands
             packagesFileName: packagesFileName,
             workFolder: workFolder,
             releaseConfigFileName: releaseConfigFileName,
-            additionalNugetSources: source ?? [],
+            additionalNugetSources: source,
             repositories: repositories,
             cancellationToken: cancellationToken
         );
@@ -137,7 +130,6 @@ public sealed class Commands
         this.Done();
     }
 
-    [Command(CommandNames.UpdateTemplate)]
     public async Task<int> UpdateFromTemplateAsync(
         string repositories,
         string template,
@@ -146,7 +138,7 @@ public sealed class Commands
         string packages,
         string work,
         string release,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken
     )
     {
         try
@@ -205,13 +197,12 @@ public sealed class Commands
         this.Done();
     }
 
-    [Command(CommandNames.CodeCleanup)]
     public async Task<int> CodeCleanupAsync(
         string repositories,
         string template,
         string tracking,
         string work,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken
     )
     {
         try
@@ -261,13 +252,12 @@ public sealed class Commands
         this.Done();
     }
 
-    [Command(CommandNames.ReduceDependencies)]
     public async Task<int> ReduceDependenciesAsync(
         string repositories,
         string template,
         string tracking,
         string work,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken
     )
     {
         try
@@ -317,8 +307,7 @@ public sealed class Commands
         this.Done();
     }
 
-    [Command(CommandNames.CheckDependencies)]
-    public async Task<int> CheckDependenciesAsync(string sourceFolder, CancellationToken cancellationToken = default)
+    public async Task<int> CheckDependenciesAsync(string sourceFolder, CancellationToken cancellationToken)
     {
         try
         {

@@ -5,6 +5,8 @@ The `update-template` command generates two GitHub configuration files for each 
 * **`labels.yml`**: defines all labels (name, colour, description) used in the repository
 * **`labeler.yml`**: maps file path patterns to labels so pull requests are labelled automatically
 
+`labeler.yml` uses the `changed-files` layout that `actions/labeler` v5 and later needs. A label is added when at least one changed file matches one of its patterns. Where a label has excluded paths, one file has to match a pattern and none of the exclusions: `Config Change` is added for any `src/**/*.json` file other than `src/global.json`, so a pull request that changes only `src/global.json` does not get it, while one that also changes another JSON file does.
+
 ## Static labels
 
 These labels are applied to every managed repository regardless of content. This table mirrors the generated source of truth in [`.github/labels.yml`](../.github/labels.yml); update that file (via `LabelsBuilder`) first, then keep this table in sync:
@@ -24,7 +26,8 @@ These labels are applied to every managed repository regardless of content. This
 | `Config Change` | `d8bb50` | Configuration files changes |
 | `dependencies` | `0366d6` | Updates to dependencies |
 | `DO NOT MERGE` | `ff0000` | This pull request should not be merged yet |
-| `dotnet` | `db6baa` | Dotnet package updates |
+| `docker` | `db6baa` | Docker updates |
+| `DotNet` | `db6baa` | Dotnet package updates |
 | `Editorconfig` | `00dead` | Editor config file change |
 | `Enhancement` | `a2eeef` | Enhancement to project |
 | `github-actions` | `e09cf4` | Github actions workflow files |
@@ -39,6 +42,7 @@ These labels are applied to every managed repository regardless of content. This
 | `On Hold` | `ff0000` | Do not work on this |
 | `Performance` | `0075ca` | Performance enhancement or issue |
 | `Powershell` | `23bc12` | Powershell Source Files |
+| `python` | `23bc12` | Python Source Files |
 | `Read Me` | `5319e7` | Repository readme file |
 | `Refactor` | `30027a` | Code refactoring |
 | `Security` | `ee0701` | Security issue, e.g. use of insecure packages, or security fix |
@@ -46,6 +50,7 @@ These labels are applied to every managed repository regardless of content. This
 | `Solidity` | `413cd1` | Solidity Source Files |
 | `SQL` | `413cd1` | SQL Source Files |
 | `Static Code Analysis Rules` | `00dead` | Ruleset for static code analysis files |
+| `submodule` | `23bc12` | Git SubModule |
 | `Tech Debt` | `30027a` | Technical debt |
 | `Unit Tests` | `0e8a16` | Unit test and integration test projects |
 | `Urgent` | `ff0000` | Urgent Priority |

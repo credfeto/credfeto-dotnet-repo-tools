@@ -7,4 +7,5 @@ internal static class CommandNames
     public const string CodeCleanup = "code-cleanup";
     public const string ReduceDependencies = "reduce-dependencies";
     public const string CheckDependencies = "check-dependencies";
+    public const string SelfTest = "--self-test";
 }

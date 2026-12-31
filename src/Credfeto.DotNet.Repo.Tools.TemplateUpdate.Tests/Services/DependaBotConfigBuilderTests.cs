@@ -410,7 +410,7 @@ public sealed class DependaBotConfigBuilderTests : LoggingTestBase
         // Sort order: as emitted by DependabotConfigWriter: the ecosystem block, the ignore header, then packages by id, case-insensitive
         return
         [
-            .. EcosystemBlock(ecoSystem: "nuget", packageTypeLabel: "nuget", directory: directory),
+            .. EcosystemBlock(ecoSystem: "nuget", packageTypeLabel: "DotNet", directory: directory),
             "    ignore:",
             "      - dependency-name: \"FunFair.Test.Common\"",
             "      - dependency-name: \"Meziantou.*\"",

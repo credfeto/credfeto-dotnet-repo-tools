@@ -9,11 +9,6 @@ namespace Credfeto.DotNet.Repo.Tools.CleanUp.Services;
 
 public sealed class ResharperSuppressionToSuppressMessage : IResharperSuppressionToSuppressMessage
 {
-    // CS7014 "Attributes are not valid in this context" is what the compiler reports for an attribute
-    // placed before a local declaration or statement; it is a binder diagnostic, not a parser one, so
-    // a bare syntax-tree parse (no diagnostics) cannot detect it - a compilation is required.
-    private const string ATTRIBUTE_NOT_VALID_IN_CONTEXT_DIAGNOSTIC_ID = "CS7014";
-
     private static readonly IReadOnlyList<string> Replacements =
     [
         "RedundantDefaultMemberInitializer",
@@ -70,9 +65,8 @@ public sealed class ResharperSuppressionToSuppressMessage : IResharperSuppressio
             return content;
         }
 
-        (int baselineSyntaxErrors, int baselineAttributeContextErrors) = RoslynSyntaxValidation.CountErrors(
+        (int baselineSyntaxErrors, int baselineMisplacedAttributes) = RoslynSyntaxValidation.CountErrors(
             content: content,
-            diagnosticId: ATTRIBUTE_NOT_VALID_IN_CONTEXT_DIAGNOSTIC_ID,
             cancellationToken: CancellationToken.None
         );
         string working = content;
@@ -91,15 +85,14 @@ public sealed class ResharperSuppressionToSuppressMessage : IResharperSuppressio
             string candidateReplacement = match.Groups["Indent"].Value + replacement + match.Groups["LineEnd"].Value;
             string candidate = working[..match.Index] + candidateReplacement + working[(match.Index + match.Length)..];
 
-            (int candidateSyntaxErrors, int candidateAttributeContextErrors) = RoslynSyntaxValidation.CountErrors(
+            (int candidateSyntaxErrors, int candidateMisplacedAttributes) = RoslynSyntaxValidation.CountErrors(
                 content: candidate,
-                diagnosticId: ATTRIBUTE_NOT_VALID_IN_CONTEXT_DIAGNOSTIC_ID,
                 cancellationToken: CancellationToken.None
             );
 
             if (
                 candidateSyntaxErrors <= baselineSyntaxErrors
-                && candidateAttributeContextErrors <= baselineAttributeContextErrors
+                && candidateMisplacedAttributes <= baselineMisplacedAttributes
             )
             {
                 working = candidate;

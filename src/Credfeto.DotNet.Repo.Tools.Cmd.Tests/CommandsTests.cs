@@ -151,7 +151,7 @@ public sealed class CommandsTests : LoggingFolderCleanupTestBase
     }
 
     [Fact]
-    public async Task UpdatePackagesWithNullSourceCallsBulkPackageUpdaterAsync()
+    public async Task UpdatePackagesWithoutSourceCallsBulkPackageUpdaterAsync()
     {
         this.SetupOneRepository();
 
@@ -163,7 +163,7 @@ public sealed class CommandsTests : LoggingFolderCleanupTestBase
             work: "/work",
             release: "release.config",
             cache: null,
-            source: null,
+            source: [],
             cancellationToken: this.CancellationToken()
         );
 
@@ -205,7 +205,7 @@ public sealed class CommandsTests : LoggingFolderCleanupTestBase
             work: "/work",
             release: "release.config",
             cache: null,
-            source: null,
+            source: [],
             cancellationToken: cancellationToken
         );
 
@@ -245,7 +245,7 @@ public sealed class CommandsTests : LoggingFolderCleanupTestBase
                 work: "/work",
                 release: "release.config",
                 cache: null,
-                source: null,
+                source: [],
                 cancellationToken: cancellationToken
             )
         );
@@ -266,7 +266,7 @@ public sealed class CommandsTests : LoggingFolderCleanupTestBase
             work: "/work",
             release: "release.config",
             cache: null,
-            source: null,
+            source: [],
             cancellationToken: this.CancellationToken()
         );
 
@@ -286,7 +286,7 @@ public sealed class CommandsTests : LoggingFolderCleanupTestBase
             work: "/work",
             release: "release.config",
             cache: null,
-            source: null,
+            source: [],
             cancellationToken: this.CancellationToken()
         );
 
