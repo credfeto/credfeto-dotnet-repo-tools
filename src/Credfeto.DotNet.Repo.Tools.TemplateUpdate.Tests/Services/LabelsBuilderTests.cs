@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Credfeto.DotNet.Repo.Tools.TemplateUpdate.Services;
 using FunFair.Test.Common;
 using Xunit;
@@ -7,6 +9,50 @@ namespace Credfeto.DotNet.Repo.Tools.TemplateUpdate.Tests.Services;
 
 public sealed class LabelsBuilderTests : LoggingTestBase
 {
+    // The names that managed repositories already have, so never edit one to match a rename in LabelsBuilder
+    // Sort order: alphabetical, ascending, case-insensitive
+    private static readonly IReadOnlyList<string> ReleasedLabelNames =
+    [
+        ".NET update",
+        "AI-Work",
+        "auto-pr",
+        "Blocked",
+        "Bug",
+        "C#",
+        "C# Project",
+        "C# Solution",
+        "Change Log",
+        "Changelog Not Required",
+        "Config Change",
+        "dependencies",
+        "DO NOT MERGE",
+        "dotnet",
+        "Editorconfig",
+        "Enhancement",
+        "github-actions",
+        "High",
+        "Low",
+        "Markdown",
+        "Medium",
+        "Migration Script",
+        "never-close",
+        "no-pr-activity",
+        "npm",
+        "On Hold",
+        "Performance",
+        "Powershell",
+        "Read Me",
+        "Refactor",
+        "Security",
+        "Setup",
+        "Solidity",
+        "SQL",
+        "Static Code Analysis Rules",
+        "Tech Debt",
+        "Unit Tests",
+        "Urgent",
+    ];
+
     private readonly ILabelsBuilder _labelsBuilder;
 
     public LabelsBuilderTests(ITestOutputHelper output)
@@ -37,7 +83,7 @@ public sealed class LabelsBuilderTests : LoggingTestBase
             .Add("dependencies", "0366d6", "Updates to dependencies")
             .Add("DO NOT MERGE", "ff0000", "This pull request should not be merged yet")
             .Add("docker", "db6baa", "Docker updates")
-            .Add("DotNet", "db6baa", "Dotnet package updates")
+            .Add("DotNet", "db6baa", "Dotnet package updates", fromName: "dotnet")
             .Add("Editorconfig", "00dead", "Editor config file change")
             .Add("Enhancement", "a2eeef", "Enhancement to project")
             .Add("github-actions", "e09cf4", "Github actions workflow files")
@@ -67,6 +113,39 @@ public sealed class LabelsBuilderTests : LoggingTestBase
             .Build();
 
         Assert.Equal(expected: expected, actual: actual);
+    }
+
+    [Fact]
+    public void DotNetLabelIsRenamedFromLowerCase()
+    {
+        (string labelsYaml, string _) = this._labelsBuilder.BuildLabelsConfig([]);
+
+        Assert.Contains(
+            "- name: \"DotNet\"\n  from_name: \"dotnet\"\n  color: \"db6baa\"\n  description: \"Dotnet package updates\"\n",
+            labelsYaml,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
+    public void EveryLabelWithOnlyItsCaseChangedIsRenamed()
+    {
+        (string labelsYaml, string _) = this._labelsBuilder.BuildLabelsConfig([]);
+
+        IEnumerable<string> notRenamed = ReleasedLabelNames.Where(name =>
+            HasOnlyItsCaseChanged(labelsYaml: labelsYaml, releasedName: name)
+            && !labelsYaml.Contains(value: $"  from_name: \"{name}\"\n", comparisonType: StringComparison.Ordinal)
+        );
+
+        Assert.Empty(notRenamed);
+    }
+
+    private static bool HasOnlyItsCaseChanged(string labelsYaml, string releasedName)
+    {
+        string nameLine = $"- name: \"{releasedName}\"\n";
+
+        return labelsYaml.Contains(value: nameLine, comparisonType: StringComparison.OrdinalIgnoreCase)
+            && !labelsYaml.Contains(value: nameLine, comparisonType: StringComparison.Ordinal);
     }
 
     [Fact]
