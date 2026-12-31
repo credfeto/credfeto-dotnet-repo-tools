@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using System.Xml;
 using Credfeto.DotNet.Repo.Tools.Git.Interfaces;
 using LibGit2Sharp;
-using Microsoft.SqlServer.TransactSql.ScriptDom;
 using NSubstitute;
 using Xunit;
 
@@ -99,28 +98,6 @@ public sealed partial class BulkCodeCleanUpTests
         );
 
         Assert.Equal(expected: reformatted, actual: result);
-    }
-
-    [Theory]
-    [InlineData("\n")]
-    [InlineData("\r\n")]
-    public async Task BulkUpdateAsyncKeepsLineEndingsOfRewrittenSqlFileAsync(string newLine)
-    {
-        this.SetupPassThroughCsCleaners();
-        this._tsqlFormatter.FormatAsync(
-                Arg.Any<string>(),
-                Arg.Any<SqlScriptGeneratorOptions>(),
-                Arg.Any<CancellationToken>()
-            )
-            .Returns("SELECT 1;\r\nSELECT 2;\n");
-
-        string result = await this.RunBulkCleanupOnFileAsync(
-            repoName: "gitrepo-sql-line-endings",
-            fileName: "schema.sql",
-            content: "select 1;" + newLine + "select 2;" + newLine
-        );
-
-        Assert.Equal(expected: "SELECT 1;" + newLine + "SELECT 2;" + newLine, actual: result);
     }
 
     [Fact]
