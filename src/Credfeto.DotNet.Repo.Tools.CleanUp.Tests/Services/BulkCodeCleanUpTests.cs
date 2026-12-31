@@ -15,10 +15,8 @@ using Credfeto.DotNet.Repo.Tools.Git.Interfaces.Exceptions;
 using Credfeto.DotNet.Repo.Tools.Models;
 using Credfeto.DotNet.Repo.Tools.Release.Interfaces.Exceptions;
 using Credfeto.DotNet.Repo.Tracking.Interfaces;
-using Credfeto.Tsql.Formatter;
 using FunFair.Test.Common;
 using LibGit2Sharp;
-using Microsoft.SqlServer.TransactSql.ScriptDom;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Xunit;
@@ -42,7 +40,6 @@ public sealed partial class BulkCodeCleanUpTests : LoggingFolderCleanupTestBase
     private readonly ISourceFileSuppressionRemover _sourceFileSuppressionRemover;
     private readonly ITrackingCache _trackingCache;
     private readonly ITrackingHashGenerator _trackingHashGenerator;
-    private readonly ITransactSqlFormatter _tsqlFormatter;
     private readonly IXmlDocCommentRemover _xmlDocCommentRemover;
 
     public BulkCodeCleanUpTests(ITestOutputHelper output)
@@ -56,7 +53,6 @@ public sealed partial class BulkCodeCleanUpTests : LoggingFolderCleanupTestBase
         this._dotNetBuild = GetSubstitute<IDotNetBuild>();
         this._dotNetFilesDetector = GetSubstitute<IDotNetFilesDetector>();
         this._projectXmlRewriter = GetSubstitute<IProjectXmlRewriter>();
-        this._tsqlFormatter = GetSubstitute<ITransactSqlFormatter>();
         this._sourceFileReformatter = GetSubstitute<ISourceFileReformatter>();
         this._xmlDocCommentRemover = GetSubstitute<IXmlDocCommentRemover>();
         this._resharperSuppressionToSuppressMessage = GetSubstitute<IResharperSuppressionToSuppressMessage>();
@@ -80,7 +76,6 @@ public sealed partial class BulkCodeCleanUpTests : LoggingFolderCleanupTestBase
             xmlDocCommentRemover: this._xmlDocCommentRemover,
             resharperSuppressionToSuppressMessage: this._resharperSuppressionToSuppressMessage,
             sourceFileSuppressionRemover: this._sourceFileSuppressionRemover,
-            tsqlFormatter: this._tsqlFormatter,
             dotNetBuild: this._dotNetBuild,
             changeLogDetector: this._changeLogDetector,
             logger: this.GetTypedLogger<BulkCodeCleanUp>()
@@ -372,10 +367,6 @@ public sealed partial class BulkCodeCleanUpTests : LoggingFolderCleanupTestBase
             cancellationToken: this.CancellationToken()
         );
 
-        const string sqlContent = "SELECT 1;";
-        string sqlFile = Path.Combine(repoDir, "schema.sql");
-        await File.WriteAllTextAsync(path: sqlFile, contents: sqlContent, cancellationToken: this.CancellationToken());
-
         using Repository activeRepo = new(repoDir);
 
         this._dotNetFilesDetector.FindAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -384,13 +375,6 @@ public sealed partial class BulkCodeCleanUpTests : LoggingFolderCleanupTestBase
             .Returns(new BuildSettings(PublishableProjects: [], PackableProjects: [], Framework: null));
         this._dotNetBuild.When(async b => await b.BuildAsync(Arg.Any<BuildContext>(), Arg.Any<CancellationToken>()))
             .Do(_ => { });
-
-        this._tsqlFormatter.FormatAsync(
-                Arg.Any<string>(),
-                Arg.Any<SqlScriptGeneratorOptions>(),
-                Arg.Any<CancellationToken>()
-            )
-            .Returns(sqlContent);
 
         IGitRepository templateRepo = GetSubstitute<IGitRepository>();
         IGitRepository testRepo = GetSubstitute<IGitRepository>();
@@ -598,12 +582,6 @@ public sealed partial class BulkCodeCleanUpTests : LoggingFolderCleanupTestBase
     )]
     private void SetupPassThroughCsCleaners()
     {
-        this._tsqlFormatter.FormatAsync(
-                Arg.Any<string>(),
-                Arg.Any<SqlScriptGeneratorOptions>(),
-                Arg.Any<CancellationToken>()
-            )
-            .Returns(x => x.ArgAt<string>(0));
         this._resharperSuppressionToSuppressMessage.Replace(Arg.Any<string>()).Returns(x => x.ArgAt<string>(0));
         this._xmlDocCommentRemover.RemoveXmlDocComments(Arg.Any<string>()).Returns(x => x.ArgAt<string>(0));
         this._sourceFileSuppressionRemover.RemoveSuppressionsAsync(
@@ -674,97 +652,49 @@ public sealed partial class BulkCodeCleanUpTests : LoggingFolderCleanupTestBase
         );
     }
 
+    // Every cleaner is set to change whatever content it is given, so passing it a .sql file would show up as a change
     [Fact]
-    public async Task BulkUpdateAsyncShouldCommitWhenSqlFileChangedByFormatterAsync()
+    public async Task BulkUpdateAsyncShouldLeaveSqlFilesUntouchedAsync()
     {
+        const string original = "select 1;\n";
+        const string changed = "SELECT 1;\n";
+
         (Repository activeRepo, string projectFile, IGitRepository testRepo) =
             await this.SetupRepoDirWithChangelogAndProjectAsync(
-                repoDirName: "gitrepo-sql-change",
-                cloneUrl: "https://github.com/test/sql-change-repo.git",
+                repoDirName: "gitrepo-sql-untouched",
+                cloneUrl: "https://github.com/test/sql-untouched-repo.git",
                 headRev: "sql001"
             );
 
         using (activeRepo)
         {
             string repoDir = testRepo.WorkingDirectory;
-            const string sqlOriginal = "select 1;";
-            const string sqlFormatted = "SELECT 1;";
             string sqlFile = Path.Combine(repoDir, "schema.sql");
             await File.WriteAllTextAsync(
                 path: sqlFile,
-                contents: sqlOriginal,
+                contents: original,
                 cancellationToken: this.CancellationToken()
             );
 
+            this.SetupPassThroughCsCleaners();
+            this._xmlDocCommentRemover.RemoveXmlDocComments(Arg.Any<string>()).Returns(changed);
+            MockSourceFileReformatterReformat(
+                reformatter: this._sourceFileReformatter,
+                original: original,
+                reformatted: changed
+            );
             this.SetupDotNetFilesAndBuild(repoDir: repoDir, projectFile: projectFile);
-
-            this._tsqlFormatter.FormatAsync(
-                    Arg.Any<string>(),
-                    Arg.Any<SqlScriptGeneratorOptions>(),
-                    Arg.Any<CancellationToken>()
-                )
-                .Returns(sqlFormatted);
 
             IGitRepository templateRepo = GetSubstitute<IGitRepository>();
             this.SetupTwoRepos(templateRepo: templateRepo, testRepo: testRepo);
 
-            await this.RunBulkUpdateAsync("https://github.com/test/sql-change-repo.git");
+            await this.RunBulkUpdateAsync("https://github.com/test/sql-untouched-repo.git");
 
-            await testRepo.Received(1).CommitAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
-        }
-    }
-
-    [Fact]
-    public async Task BulkUpdateAsyncShouldNotFormatSqlFilesInBuildOutputOrGitFoldersAsync()
-    {
-        (Repository activeRepo, string projectFile, IGitRepository testRepo) =
-            await this.SetupRepoDirWithChangelogAndProjectAsync(
-                repoDirName: "gitrepo-sql-excluded",
-                cloneUrl: "https://github.com/test/sql-excluded-repo.git",
-                headRev: "sql002"
+            Assert.Equal(
+                expected: original,
+                actual: await File.ReadAllTextAsync(path: sqlFile, cancellationToken: this.CancellationToken())
             );
-
-        using (activeRepo)
-        {
-            string repoDir = testRepo.WorkingDirectory;
-            const string sqlContent = "SELECT 1;";
-            string sqlFile = Path.Combine(repoDir, "schema.sql");
-            await File.WriteAllTextAsync(
-                path: sqlFile,
-                contents: sqlContent,
-                cancellationToken: this.CancellationToken()
-            );
-
-            string[] excludedFolders = ["bin", "obj", ".git"];
-
-            foreach (string excludedFolder in excludedFolders)
-            {
-                string folder = Path.Combine(repoDir, excludedFolder, "Debug");
-                Directory.CreateDirectory(folder);
-                await File.WriteAllTextAsync(
-                    path: Path.Combine(folder, "schema.sql"),
-                    contents: sqlContent,
-                    cancellationToken: this.CancellationToken()
-                );
-            }
-
-            this.SetupDotNetFilesAndBuild(repoDir: repoDir, projectFile: projectFile);
-
-            this._tsqlFormatter.FormatAsync(
-                    Arg.Any<string>(),
-                    Arg.Any<SqlScriptGeneratorOptions>(),
-                    Arg.Any<CancellationToken>()
-                )
-                .Returns(sqlContent);
-
-            IGitRepository templateRepo = GetSubstitute<IGitRepository>();
-            this.SetupTwoRepos(templateRepo: templateRepo, testRepo: testRepo);
-
-            await this.RunBulkUpdateAsync("https://github.com/test/sql-excluded-repo.git");
-
-            await this
-                ._tsqlFormatter.Received(1)
-                .FormatAsync(Arg.Any<string>(), Arg.Any<SqlScriptGeneratorOptions>(), Arg.Any<CancellationToken>());
+            await testRepo.DidNotReceive().CommitAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
         }
     }
 

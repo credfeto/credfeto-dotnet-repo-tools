@@ -60,10 +60,6 @@
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-x5qj-9vmx-7g6g" />
     <!-- error NU1903: Warning As Error: Package 'System.Private.Uri' 4.3.0 has a known high severity vulnerability -->
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-xhfc-gr8f-ffwc" />
-    <!-- Error NU1903 : Warning As Error: Package 'System.Formats.Asn1' 6.0.0 has a known high severity vulnerability -->
-    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-447r-wph3-92pm" />
-    <!-- error NU1901: Warning As Error: Package 'NuGet.Protocol' 6.14.0 has a known low severity vulnerability -->
-    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-g4vj-cjjj-v7hg" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Credfeto.DotNet.Repo.Tools.Extensions/Credfeto.DotNet.Repo.Tools.Extensions.csproj" />
@@ -75,6 +71,9 @@
     <PackageReference Include="Credfeto.ChangeLog" Version="1.10.222.3169" IncludeAssets="compile;runtime" />
     <PackageReference Include="Credfeto.Package" Version="1.10.218.2524" IncludeAssets="compile;runtime" />
     <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="11.1.0" IncludeAssets="compile;runtime;buildTransitive" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" IncludeAssets="compile;runtime" />
+    <PackageReference Include="NuGet.Protocol" Version="8.0.1" IncludeAssets="compile;runtime" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.1" IncludeAssets="compile;runtime" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="AsyncFixer" Version="2.1.0" PrivateAssets="All" ExcludeAssets="runtime" />
@@ -89,10 +88,8 @@
     <PackageReference Include="Philips.CodeAnalysis.DuplicateCodeAnalyzer" Version="2.0.0" PrivateAssets="All" ExcludeAssets="runtime" />
     <PackageReference Include="Philips.CodeAnalysis.MaintainabilityAnalyzers" Version="2.2.0" PrivateAssets="All" ExcludeAssets="runtime" />
     <PackageReference Include="Roslynator.Analyzers" Version="5.0.1" PrivateAssets="All" ExcludeAssets="runtime" />
-    <PackageReference Include="SecurityCodeScan.VS2019" Version="5.6.7" PrivateAssets="All" ExcludeAssets="runtime" />
     <PackageReference Include="SmartAnalyzers.CSharpExtensions.Annotations" Version="4.2.11" PrivateAssets="All" ExcludeAssets="runtime" />
     <PackageReference Include="SonarAnalyzer.CSharp" Version="10.38.0.16364" PrivateAssets="All" ExcludeAssets="runtime" />
-    <PackageReference Include="SourceLink.Create.CommandLine" Version="2.8.3" PrivateAssets="All" ExcludeAssets="runtime" />
     <PackageReference Include="ToStringWithoutOverrideAnalyzer" Version="0.6.0" PrivateAssets="All" ExcludeAssets="runtime" />
   </ItemGroup>
 </Project>

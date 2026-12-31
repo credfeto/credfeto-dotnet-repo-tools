@@ -19,9 +19,7 @@ using Credfeto.DotNet.Repo.Tools.Git.Interfaces.Exceptions;
 using Credfeto.DotNet.Repo.Tools.Models;
 using Credfeto.DotNet.Repo.Tools.Release.Interfaces.Exceptions;
 using Credfeto.DotNet.Repo.Tracking.Interfaces;
-using Credfeto.Tsql.Formatter;
 using Microsoft.Extensions.Logging;
-using Microsoft.SqlServer.TransactSql.ScriptDom;
 
 namespace Credfeto.DotNet.Repo.Tools.CleanUp.Services;
 
@@ -40,7 +38,6 @@ public sealed class BulkCodeCleanUp : IBulkCodeCleanUp
     private readonly ISourceFileSuppressionRemover _sourceFileSuppressionRemover;
     private readonly ITrackingCache _trackingCache;
     private readonly ITrackingHashGenerator _trackingHashGenerator;
-    private readonly ITransactSqlFormatter _tsqlFormatter;
 
     private readonly IXmlDocCommentRemover _xmlDocCommentRemover;
 
@@ -56,7 +53,6 @@ public sealed class BulkCodeCleanUp : IBulkCodeCleanUp
         IXmlDocCommentRemover xmlDocCommentRemover,
         IResharperSuppressionToSuppressMessage resharperSuppressionToSuppressMessage,
         ISourceFileSuppressionRemover sourceFileSuppressionRemover,
-        ITransactSqlFormatter tsqlFormatter,
         IDotNetBuild dotNetBuild,
         IChangeLogDetector changeLogDetector,
         ILogger<BulkCodeCleanUp> logger
@@ -76,7 +72,6 @@ public sealed class BulkCodeCleanUp : IBulkCodeCleanUp
         this._dotNetBuild = dotNetBuild;
         this._changeLogDetector = changeLogDetector;
         this._logger = logger;
-        this._tsqlFormatter = tsqlFormatter;
     }
 
     // Credfeto.ChangeLog's detector determines the target repository from the process's current
@@ -101,7 +96,7 @@ public sealed class BulkCodeCleanUp : IBulkCodeCleanUp
 
     // Each cleaned file is committed and pushed straight to the default branch on its own, and only
     // once the solution still builds, so a change that breaks the build is reset away without losing
-    // the files already cleaned. T-SQL formatting is committed per file without a build check.
+    // the files already cleaned.
     public async ValueTask BulkUpdateAsync(
         string templateRepository,
         string trackingFileName,
@@ -251,11 +246,6 @@ public sealed class BulkCodeCleanUp : IBulkCodeCleanUp
                 repoContext: repoContext,
                 sourceDirectory: dotNetFiles.SourceDirectory,
                 buildSettings: buildSettings,
-                cancellationToken: cancellationToken
-            );
-            await this.CleanupTransactSqlAsync(
-                repoContext: repoContext,
-                sourceDirectory: dotNetFiles.SourceDirectory,
                 cancellationToken: cancellationToken
             );
         }
@@ -440,64 +430,6 @@ public sealed class BulkCodeCleanUp : IBulkCodeCleanUp
             buildSettings: buildSettings,
             cancellationToken: cancellationToken
         );
-    }
-
-    private async ValueTask CleanupTransactSqlAsync(
-        RepoContext repoContext,
-        string sourceDirectory,
-        CancellationToken cancellationToken
-    )
-    {
-        SqlScriptGeneratorOptions options = TSqlOptions.DefaultOptions;
-
-        IReadOnlyList<string> sourceFiles =
-        [
-            .. SourceTree.EnumerateFiles(directory: sourceDirectory, searchPatterns: ["*.sql"]),
-        ];
-
-        foreach (string sourceFile in sourceFiles)
-        {
-            string original = await File.ReadAllTextAsync(
-                path: sourceFile,
-                encoding: TextEncoding.Utf8NoBom,
-                cancellationToken: cancellationToken
-            );
-
-            string formatted = LineEndings.MatchOriginal(
-                original: original,
-                updated: await this._tsqlFormatter.FormatAsync(
-                    source: original,
-                    options: options,
-                    cancellationToken: cancellationToken
-                )
-            );
-
-            this._logger.CleaningFile(sourceFile);
-
-            bool unchanged = StringComparer.Ordinal.Equals(x: original, y: formatted);
-
-            if (unchanged)
-            {
-                this._logger.CleaningFileUnchanged(sourceFile);
-
-                continue;
-            }
-
-            await File.WriteAllTextAsync(
-                path: sourceFile,
-                contents: formatted,
-                encoding: TextEncoding.Utf8NoBom,
-                cancellationToken: cancellationToken
-            );
-
-            this._logger.CleaningFileDifferent(sourceFile);
-            string sourceFileName = Path.GetFileName(sourceFile);
-            await repoContext.Repository.CommitAsync(
-                $"Cleanup: {sourceFileName}",
-                cancellationToken: cancellationToken
-            );
-            await repoContext.Repository.PushAsync(cancellationToken: cancellationToken);
-        }
     }
 
     private ValueTask RemoveRedundantSuppressionsAsync(

@@ -6,7 +6,7 @@ The solution is split by concern; each area typically has a `.Interfaces` projec
 
 ```text
 src/
-├── Credfeto.DotNet.Repo.Tools.Cmd/            # updaterepo CLI entry point (Cocona commands)
+├── Credfeto.DotNet.Repo.Tools.Cmd/            # updaterepo CLI entry point (System.CommandLine commands)
 ├── Credfeto.DotNet.Repo.Formatter/             # cscleanup standalone CLI entry point
 ├── Credfeto.DotNet.Repo.Tools.Models/          # Shared data models (e.g. packages.json shape)
 ├── Credfeto.DotNet.Repo.Tools.Build/           # dotnet build orchestration
