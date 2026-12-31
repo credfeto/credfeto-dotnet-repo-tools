@@ -55,6 +55,10 @@ These labels are applied to every managed repository regardless of content. This
 | `Unit Tests` | `0e8a16` | Unit test and integration test projects |
 | `Urgent` | `ff0000` | Urgent Priority |
 
+### Renaming a label
+
+GitHub label names ignore case, but the label sync does not. When you change only the case of a label's name, set `PreviousName` on its `LabelsBuilder` entry. `labels.yml` then has a `from_name` for that label, so the sync renames it in place. Without it, the sync deletes the old label, which removes it from existing issues and pull requests. `DotNet`, which was `dotnet`, is renamed this way.
+
 ## Dynamic labels (per project)
 
 For each `.csproj` found in the repository, a label is created named after the project (dots and spaces replaced with hyphens, lowercased). The colour indicates the project type:

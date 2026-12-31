@@ -61,7 +61,8 @@ public sealed class LabelsBuilder : ILabelsBuilder
             Description: "Dotnet package updates",
             Colour: "db6baa",
             ["src/**/*.csproj"],
-            []
+            [],
+            PreviousName: "dotnet"
         ),
         new(Name: "Editorconfig", Description: "Editor config file change", Colour: "00dead", [".editorconfig"], []),
         new(Name: "Enhancement", Description: "Enhancement to project", Colour: "a2eeef", [], []),
@@ -293,10 +294,18 @@ public sealed class LabelsBuilder : ILabelsBuilder
 
     private static StringBuilder AddLabelsWithColor(StringBuilder labelsWithColour, in LabelConfig labelConfig)
     {
-        labelsWithColour = AppendLf(
-            AppendLf(labelsWithColour, $"- name: {YamlScalar.DoubleQuoted(labelConfig.Name)}"),
-            $"  color: {YamlScalar.DoubleQuoted(labelConfig.Colour)}"
-        );
+        labelsWithColour = AppendLf(labelsWithColour, $"- name: {YamlScalar.DoubleQuoted(labelConfig.Name)}");
+
+        // Without from_name, the label sync deletes the old label, which removes it from existing issues and pull requests
+        if (labelConfig.PreviousName is not null)
+        {
+            labelsWithColour = AppendLf(
+                labelsWithColour,
+                $"  from_name: {YamlScalar.DoubleQuoted(labelConfig.PreviousName)}"
+            );
+        }
+
+        labelsWithColour = AppendLf(labelsWithColour, $"  color: {YamlScalar.DoubleQuoted(labelConfig.Colour)}");
 
         if (!string.IsNullOrWhiteSpace(labelConfig.Description))
         {

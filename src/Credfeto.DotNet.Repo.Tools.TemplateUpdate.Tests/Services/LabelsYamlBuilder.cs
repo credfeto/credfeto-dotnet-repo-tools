@@ -5,11 +5,11 @@ namespace Credfeto.DotNet.Repo.Tools.TemplateUpdate.Tests.Services;
 
 internal sealed class LabelsYamlBuilder
 {
-    private readonly List<(string Name, string Color, string Description)> _labels = [];
+    private readonly List<(string Name, string Color, string Description, string? FromName)> _labels = [];
 
-    public LabelsYamlBuilder Add(string name, string color, string description)
+    public LabelsYamlBuilder Add(string name, string color, string description, string? fromName = null)
     {
-        this._labels.Add((name, color, description));
+        this._labels.Add((name, color, description, fromName));
 
         return this;
     }
@@ -22,7 +22,7 @@ internal sealed class LabelsYamlBuilder
 
         bool first = true;
 
-        foreach ((string name, string color, string description) in this._labels)
+        foreach ((string name, string color, string description, string? fromName) in this._labels)
         {
             if (!first)
             {
@@ -31,7 +31,14 @@ internal sealed class LabelsYamlBuilder
 
             first = false;
 
-            labelsYaml = labelsYaml.AppendLine($"- name: \"{name}\"").AppendLine($"  color: \"{color}\"");
+            labelsYaml = labelsYaml.AppendLine($"- name: \"{name}\"");
+
+            if (fromName is not null)
+            {
+                labelsYaml = labelsYaml.AppendLine($"  from_name: \"{fromName}\"");
+            }
+
+            labelsYaml = labelsYaml.AppendLine($"  color: \"{color}\"");
 
             if (!string.IsNullOrWhiteSpace(description))
             {
