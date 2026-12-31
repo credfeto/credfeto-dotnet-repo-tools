@@ -23,6 +23,9 @@ public sealed class CommandLineTests : LoggingFolderCleanupTestBase
 
     private const string UNFORMATTED_SOURCE = "public class Foo{public int Bar(){return 1;}}";
 
+    private const string FORMATTED_SOURCE =
+        "public class Foo\n{\n    public int Bar()\n    {\n        return 1;\n    }\n}\n";
+
     public CommandLineTests(ITestOutputHelper output)
         : base(output) { }
 
@@ -35,16 +38,8 @@ public sealed class CommandLineTests : LoggingFolderCleanupTestBase
         CommandLineResult result = await this.RunAsync([first, second]);
 
         Assert.Equal(expected: SUCCESS, actual: result.ExitCode);
-        Assert.NotEqual(
-            expected: UNFORMATTED_SOURCE,
-            actual: await this.ReadFileAsync(first),
-            comparer: StringComparer.Ordinal
-        );
-        Assert.NotEqual(
-            expected: UNFORMATTED_SOURCE,
-            actual: await this.ReadFileAsync(second),
-            comparer: StringComparer.Ordinal
-        );
+        await this.AssertFormattedAsync(first);
+        await this.AssertFormattedAsync(second);
     }
 
     [Fact]
@@ -56,16 +51,8 @@ public sealed class CommandLineTests : LoggingFolderCleanupTestBase
         CommandLineResult result = await this.RunAsync([comma, brackets]);
 
         Assert.Equal(expected: SUCCESS, actual: result.ExitCode);
-        Assert.NotEqual(
-            expected: UNFORMATTED_SOURCE,
-            actual: await this.ReadFileAsync(comma),
-            comparer: StringComparer.Ordinal
-        );
-        Assert.NotEqual(
-            expected: UNFORMATTED_SOURCE,
-            actual: await this.ReadFileAsync(brackets),
-            comparer: StringComparer.Ordinal
-        );
+        await this.AssertFormattedAsync(comma);
+        await this.AssertFormattedAsync(brackets);
     }
 
     [Fact]
@@ -85,7 +72,7 @@ public sealed class CommandLineTests : LoggingFolderCleanupTestBase
         );
 
         Assert.Equal(expected: CANCELLED, actual: result.ExitCode);
-        Assert.Equal(expected: UNFORMATTED_SOURCE, actual: await this.ReadFileAsync(file));
+        await this.AssertUnchangedAsync(file);
     }
 
     [Fact]
@@ -97,11 +84,7 @@ public sealed class CommandLineTests : LoggingFolderCleanupTestBase
         CommandLineResult result = await this.RunAsync(["--build-root", this.TempFolder, folder]);
 
         Assert.Equal(expected: SUCCESS, actual: result.ExitCode);
-        Assert.NotEqual(
-            expected: UNFORMATTED_SOURCE,
-            actual: await this.ReadFileAsync(file),
-            comparer: StringComparer.Ordinal
-        );
+        await this.AssertFormattedAsync(file);
     }
 
     [Fact]
@@ -120,7 +103,7 @@ public sealed class CommandLineTests : LoggingFolderCleanupTestBase
         CommandLineResult result = await this.RunAsync(["--self-test", file]);
 
         Assert.Equal(expected: SUCCESS, actual: result.ExitCode);
-        Assert.Equal(expected: UNFORMATTED_SOURCE, actual: await this.ReadFileAsync(file));
+        await this.AssertUnchangedAsync(file);
     }
 
     [Fact]
@@ -156,11 +139,7 @@ public sealed class CommandLineTests : LoggingFolderCleanupTestBase
         CommandLineResult result = await this.RunAsync(["--", file]);
 
         Assert.Equal(expected: SUCCESS, actual: result.ExitCode);
-        Assert.NotEqual(
-            expected: UNFORMATTED_SOURCE,
-            actual: await this.ReadFileAsync(file),
-            comparer: StringComparer.Ordinal
-        );
+        await this.AssertFormattedAsync(file);
     }
 
     [Fact]
@@ -172,11 +151,7 @@ public sealed class CommandLineTests : LoggingFolderCleanupTestBase
         CommandLineResult result = await this.RunAsync([folder]);
 
         Assert.Equal(expected: SUCCESS, actual: result.ExitCode);
-        Assert.NotEqual(
-            expected: UNFORMATTED_SOURCE,
-            actual: await this.ReadFileAsync(file),
-            comparer: StringComparer.Ordinal
-        );
+        await this.AssertFormattedAsync(file);
     }
 
     [Fact]
@@ -189,7 +164,7 @@ public sealed class CommandLineTests : LoggingFolderCleanupTestBase
         CommandLineResult result = await this.RunAsync(["@" + arguments]);
 
         Assert.Equal(expected: ERROR, actual: result.ExitCode);
-        Assert.Equal(expected: UNFORMATTED_SOURCE, actual: await this.ReadFileAsync(file));
+        await this.AssertUnchangedAsync(file);
     }
 
     [Theory]
@@ -242,7 +217,7 @@ public sealed class CommandLineTests : LoggingFolderCleanupTestBase
         CommandLineResult result = await this.RunAsync(args);
 
         Assert.Equal(expected: ERROR, actual: result.ExitCode);
-        Assert.Equal(expected: UNFORMATTED_SOURCE, actual: await this.ReadFileAsync(file));
+        await this.AssertUnchangedAsync(file);
     }
 
     private static void AssertContainsAll(string actual, params IReadOnlyList<string> expected)
@@ -250,6 +225,16 @@ public sealed class CommandLineTests : LoggingFolderCleanupTestBase
         Assert.All(collection: expected, action: text =>
             Assert.Contains(expectedSubstring: text, actualString: actual, StringComparison.Ordinal)
         );
+    }
+
+    private async Task AssertFormattedAsync(string path)
+    {
+        Assert.Equal(expected: FORMATTED_SOURCE, actual: await this.ReadFileAsync(path));
+    }
+
+    private async Task AssertUnchangedAsync(string path)
+    {
+        Assert.Equal(expected: UNFORMATTED_SOURCE, actual: await this.ReadFileAsync(path));
     }
 
     private Task<CommandLineResult> RunAsync(IReadOnlyList<string> args)
