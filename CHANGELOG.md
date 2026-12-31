@@ -12,10 +12,26 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Security
 ### Added
 ### Fixed
+- A ReSharper comment on a statement in a lambda is no longer turned into a bad attribute
 ### Changed
-- Added missing labels for docker, python
+- The dotnet label is renamed to DotNet in the generated labels and labeler config
+- The docker label also matches compose.yml, compose.yaml and docker-compose.yaml files
+- The github-actions label matches workflow and composite action files ending in .yml or .yaml
+- Generated labeler.yml uses the actions/labeler v5+ format, which the old format did not match
+- cscleanup and updaterepo use System.CommandLine; long option names are case-sensitive
+- A single-value option given twice is an error; an unknown option exits 1 (cscleanup was 129)
+- updaterepo rejects arguments after --
+- cscleanup and updaterepo are published trimmed and as native AOT for linux-x64
+- Other platforms get a framework-dependent package
+- Dependencies - Updated CSharpier.Core to 1.4.3
+- Dependencies - Updated Microsoft.CodeAnalysis.CSharp to 5.13.0
+- Dependencies - Updated NuGet.Protocol to 8.0.1
+- Dependencies - Updated Newtonsoft.Json to 13.0.4
+- Dependencies - Updated System.Security.Cryptography.Pkcs to 11.0.1
+- Generated labels now include the submodule label used by Dependabot git submodule updates
 ### Deprecated
 ### Removed
+- SQL formatting is removed from cscleanup
 ### Deployment Changes
 
 <!--
