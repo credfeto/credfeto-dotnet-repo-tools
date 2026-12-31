@@ -103,6 +103,16 @@ public sealed partial class CommandsTests : LoggingFolderCleanupTestBase
         return File.ReadAllTextAsync(path: path, cancellationToken: this.CancellationToken());
     }
 
+    private Task<int> CleanupWithDefaultsAsync(Commands commands, IReadOnlyList<string> inputs)
+    {
+        return commands.CleanupAsync(
+            inputs: inputs,
+            removeSuppressions: false,
+            buildRoot: null,
+            cancellationToken: this.CancellationToken()
+        );
+    }
+
     private ValueTask<string> ReceivedRemoveSuppressionsAsync(int times)
     {
         return this
@@ -145,12 +155,7 @@ public sealed partial class CommandsTests : LoggingFolderCleanupTestBase
     [Fact]
     public async Task CleanupAsyncReturnsErrorWhenNoInputFilesAsync()
     {
-        int result = await this._commands.CleanupAsync(
-            inputs: [],
-            removeSuppressions: false,
-            buildRoot: null,
-            cancellationToken: this.CancellationToken()
-        );
+        int result = await this.CleanupWithDefaultsAsync(commands: this._commands, inputs: []);
 
         Assert.Equal(expected: ExitCodes.Error, actual: result);
     }
@@ -160,12 +165,7 @@ public sealed partial class CommandsTests : LoggingFolderCleanupTestBase
     {
         string glob = Path.Combine(path1: this.TempFolder, path2: "*.doesnotexist");
 
-        int result = await this._commands.CleanupAsync(
-            inputs: [glob],
-            removeSuppressions: false,
-            buildRoot: null,
-            cancellationToken: this.CancellationToken()
-        );
+        int result = await this.CleanupWithDefaultsAsync(commands: this._commands, inputs: [glob]);
 
         Assert.Equal(expected: ExitCodes.Error, actual: result);
     }
@@ -175,12 +175,7 @@ public sealed partial class CommandsTests : LoggingFolderCleanupTestBase
     {
         string file = await this.CreateFileAsync(relativePath: "readme.txt", content: "hello");
 
-        int result = await this._commands.CleanupAsync(
-            inputs: [file],
-            removeSuppressions: false,
-            buildRoot: null,
-            cancellationToken: this.CancellationToken()
-        );
+        int result = await this.CleanupWithDefaultsAsync(commands: this._commands, inputs: [file]);
 
         Assert.Equal(expected: ExitCodes.Error, actual: result);
         await this
@@ -238,12 +233,7 @@ public sealed partial class CommandsTests : LoggingFolderCleanupTestBase
     {
         string file = await this.CreateFileAsync(relativePath: "Foo.cs", content: "public class Foo { }");
 
-        int result = await this._commands.CleanupAsync(
-            inputs: [file],
-            removeSuppressions: false,
-            buildRoot: null,
-            cancellationToken: this.CancellationToken()
-        );
+        int result = await this.CleanupWithDefaultsAsync(commands: this._commands, inputs: [file]);
 
         Assert.Equal(expected: ExitCodes.Success, actual: result);
         Assert.Equal(expected: "public class Foo { }", actual: await this.ReadFileAsync(file));
@@ -264,12 +254,7 @@ public sealed partial class CommandsTests : LoggingFolderCleanupTestBase
                 ValueTask.FromException<string>(new InvalidOperationException("Simulated unexpected failure"))
             );
 
-        int result = await this._commands.CleanupAsync(
-            inputs: [file],
-            removeSuppressions: false,
-            buildRoot: null,
-            cancellationToken: this.CancellationToken()
-        );
+        int result = await this.CleanupWithDefaultsAsync(commands: this._commands, inputs: [file]);
 
         Assert.Equal(expected: ExitCodes.Error, actual: result);
     }
@@ -283,12 +268,7 @@ public sealed partial class CommandsTests : LoggingFolderCleanupTestBase
         );
         this._resharperSuppressionToSuppressMessage.Replace(Arg.Any<string>()).Returns("public class Foo { }");
 
-        int result = await this._commands.CleanupAsync(
-            inputs: [file],
-            removeSuppressions: false,
-            buildRoot: null,
-            cancellationToken: this.CancellationToken()
-        );
+        int result = await this.CleanupWithDefaultsAsync(commands: this._commands, inputs: [file]);
 
         Assert.Equal(expected: ExitCodes.Success, actual: result);
         Assert.Equal(expected: "public class Foo { }", actual: await this.ReadFileAsync(file));
@@ -303,12 +283,7 @@ public sealed partial class CommandsTests : LoggingFolderCleanupTestBase
         );
         this._xmlDocCommentRemover.RemoveXmlDocComments(Arg.Any<string>()).Returns("public class Foo { }");
 
-        int result = await this._commands.CleanupAsync(
-            inputs: [file],
-            removeSuppressions: false,
-            buildRoot: null,
-            cancellationToken: this.CancellationToken()
-        );
+        int result = await this.CleanupWithDefaultsAsync(commands: this._commands, inputs: [file]);
 
         Assert.Equal(expected: ExitCodes.Success, actual: result);
         Assert.Equal(expected: "public class Foo { }", actual: await this.ReadFileAsync(file));
@@ -321,12 +296,7 @@ public sealed partial class CommandsTests : LoggingFolderCleanupTestBase
         string file = await this.CreateFileAsync(relativePath: "Foo.cs", content: original);
         this._resharperSuppressionToSuppressMessage.Replace(Arg.Any<string>()).Returns("public class Foo {");
 
-        int result = await this._commands.CleanupAsync(
-            inputs: [file],
-            removeSuppressions: false,
-            buildRoot: null,
-            cancellationToken: this.CancellationToken()
-        );
+        int result = await this.CleanupWithDefaultsAsync(commands: this._commands, inputs: [file]);
 
         Assert.Equal(expected: ExitCodes.Success, actual: result);
         Assert.Equal(expected: original, actual: await this.ReadFileAsync(file));
@@ -337,12 +307,7 @@ public sealed partial class CommandsTests : LoggingFolderCleanupTestBase
     {
         string file = await this.CreateFileAsync(relativePath: "Foo.cs", content: "public class Foo { }");
 
-        int result = await this._commands.CleanupAsync(
-            inputs: [file, file],
-            removeSuppressions: false,
-            buildRoot: null,
-            cancellationToken: this.CancellationToken()
-        );
+        int result = await this.CleanupWithDefaultsAsync(commands: this._commands, inputs: [file, file]);
 
         Assert.Equal(expected: ExitCodes.Success, actual: result);
         await this
@@ -361,12 +326,7 @@ public sealed partial class CommandsTests : LoggingFolderCleanupTestBase
         string upper = await this.CreateFileAsync(relativePath: "Helper.cs", content: "public class Helper { }");
         string lower = await this.CreateFileAsync(relativePath: "helper.cs", content: "public class helper { }");
 
-        int result = await this._commands.CleanupAsync(
-            inputs: [upper, lower],
-            removeSuppressions: false,
-            buildRoot: null,
-            cancellationToken: this.CancellationToken()
-        );
+        int result = await this.CleanupWithDefaultsAsync(commands: this._commands, inputs: [upper, lower]);
 
         Assert.Equal(expected: ExitCodes.Success, actual: result);
         await this
@@ -401,12 +361,7 @@ public sealed partial class CommandsTests : LoggingFolderCleanupTestBase
         await this.CreateFileAsync(relativePath: "Baz.generated.cs", content: "public class Baz { }");
         await this.CreateFileAsync(relativePath: "readme.txt", content: "hello");
 
-        int result = await this._commands.CleanupAsync(
-            inputs: [this.TempFolder],
-            removeSuppressions: false,
-            buildRoot: null,
-            cancellationToken: this.CancellationToken()
-        );
+        int result = await this.CleanupWithDefaultsAsync(commands: this._commands, inputs: [this.TempFolder]);
 
         Assert.Equal(expected: ExitCodes.Success, actual: result);
         await this
@@ -423,12 +378,7 @@ public sealed partial class CommandsTests : LoggingFolderCleanupTestBase
         );
         string directory = Path.Combine(this.TempFolder, "bin", "repo");
 
-        int result = await this._commands.CleanupAsync(
-            inputs: [directory],
-            removeSuppressions: false,
-            buildRoot: null,
-            cancellationToken: this.CancellationToken()
-        );
+        int result = await this.CleanupWithDefaultsAsync(commands: this._commands, inputs: [directory]);
 
         Assert.Equal(expected: ExitCodes.Success, actual: result);
         await this
@@ -443,12 +393,7 @@ public sealed partial class CommandsTests : LoggingFolderCleanupTestBase
         await this.CreateFileAsync(relativePath: Path.Combine("src", "Test.csproj"), content: projectXml);
         await this.CreateFileAsync(relativePath: Path.Combine("obj", "Test.csproj"), content: projectXml);
 
-        int result = await this._commands.CleanupAsync(
-            inputs: [this.TempFolder],
-            removeSuppressions: false,
-            buildRoot: null,
-            cancellationToken: this.CancellationToken()
-        );
+        int result = await this.CleanupWithDefaultsAsync(commands: this._commands, inputs: [this.TempFolder]);
 
         Assert.Equal(expected: ExitCodes.Success, actual: result);
         this._projectXmlRewriter.Received(1).ReOrderIncludes(Arg.Any<XmlDocument>(), Arg.Any<string>());
@@ -461,12 +406,7 @@ public sealed partial class CommandsTests : LoggingFolderCleanupTestBase
         await this.CreateFileAsync(relativePath: "readme.txt", content: "hello");
         string glob = Path.Combine(path1: this.TempFolder, path2: "*.cs");
 
-        int result = await this._commands.CleanupAsync(
-            inputs: [glob],
-            removeSuppressions: false,
-            buildRoot: null,
-            cancellationToken: this.CancellationToken()
-        );
+        int result = await this.CleanupWithDefaultsAsync(commands: this._commands, inputs: [glob]);
 
         Assert.Equal(expected: ExitCodes.Success, actual: result);
         await this
@@ -480,12 +420,7 @@ public sealed partial class CommandsTests : LoggingFolderCleanupTestBase
         const string projectXml = "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>";
         string file = await this.CreateFileAsync(relativePath: "Test.csproj", content: projectXml);
 
-        int result = await this._commands.CleanupAsync(
-            inputs: [file],
-            removeSuppressions: false,
-            buildRoot: null,
-            cancellationToken: this.CancellationToken()
-        );
+        int result = await this.CleanupWithDefaultsAsync(commands: this._commands, inputs: [file]);
 
         Assert.Equal(expected: ExitCodes.Success, actual: result);
         Assert.Equal(expected: projectXml, actual: await this.ReadFileAsync(file));
@@ -499,12 +434,7 @@ public sealed partial class CommandsTests : LoggingFolderCleanupTestBase
         string file = await this.CreateFileAsync(relativePath: "Test.csproj", content: projectXml);
         this._projectXmlRewriter.ReOrderPropertyGroups(Arg.Any<XmlDocument>(), Arg.Any<string>()).Returns(true);
 
-        int result = await this._commands.CleanupAsync(
-            inputs: [file],
-            removeSuppressions: false,
-            buildRoot: null,
-            cancellationToken: this.CancellationToken()
-        );
+        int result = await this.CleanupWithDefaultsAsync(commands: this._commands, inputs: [file]);
 
         Assert.Equal(expected: ExitCodes.Success, actual: result);
         Assert.NotEqual(expected: projectXml, actual: await this.ReadFileAsync(file), comparer: StringComparer.Ordinal);
@@ -518,12 +448,7 @@ public sealed partial class CommandsTests : LoggingFolderCleanupTestBase
         string file = await this.CreateFileAsync(relativePath: "Test.csproj", content: projectXml);
         this._projectXmlRewriter.ReOrderIncludes(Arg.Any<XmlDocument>(), Arg.Any<string>()).Returns(true);
 
-        int result = await this._commands.CleanupAsync(
-            inputs: [file],
-            removeSuppressions: false,
-            buildRoot: null,
-            cancellationToken: this.CancellationToken()
-        );
+        int result = await this.CleanupWithDefaultsAsync(commands: this._commands, inputs: [file]);
 
         Assert.Equal(expected: ExitCodes.Success, actual: result);
         Assert.NotEqual(expected: projectXml, actual: await this.ReadFileAsync(file), comparer: StringComparer.Ordinal);
@@ -537,12 +462,7 @@ public sealed partial class CommandsTests : LoggingFolderCleanupTestBase
         string file = await this.CreateFileAsync(relativePath: "Test.csproj", content: projectXml);
         this._projectXmlRewriter.NormaliseReferenceMetadata(Arg.Any<XmlDocument>(), Arg.Any<string>()).Returns(true);
 
-        int result = await this._commands.CleanupAsync(
-            inputs: [file],
-            removeSuppressions: false,
-            buildRoot: null,
-            cancellationToken: this.CancellationToken()
-        );
+        int result = await this.CleanupWithDefaultsAsync(commands: this._commands, inputs: [file]);
 
         Assert.Equal(expected: ExitCodes.Success, actual: result);
         Assert.NotEqual(expected: projectXml, actual: await this.ReadFileAsync(file), comparer: StringComparer.Ordinal);
@@ -563,13 +483,10 @@ public sealed partial class CommandsTests : LoggingFolderCleanupTestBase
             "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <ItemGroup>\n    <PackageReference Include=\"Alpha\" Version=\"1.0.0\" />\n  </ItemGroup>\n</Project>\n";
         string file = await this.CreateFileAsync(relativePath: "Test.csproj", content: projectXml);
 
-        int result = await this.CreateCommandsWithRealCleaners()
-            .CleanupAsync(
-                inputs: [file],
-                removeSuppressions: false,
-                buildRoot: null,
-                cancellationToken: this.CancellationToken()
-            );
+        int result = await this.CleanupWithDefaultsAsync(
+            commands: this.CreateCommandsWithRealCleaners(),
+            inputs: [file]
+        );
 
         Assert.Equal(expected: ExitCodes.Success, actual: result);
         Assert.Equal(expected: expectedXml, actual: await this.ReadFileAsync(file));
@@ -588,12 +505,7 @@ public sealed partial class CommandsTests : LoggingFolderCleanupTestBase
         string file = await this.CreateFileAsync(relativePath: "Test.csproj", content: canonicalXml);
         this._projectXmlRewriter.ReOrderPropertyGroups(Arg.Any<XmlDocument>(), Arg.Any<string>()).Returns(true);
 
-        int result = await this._commands.CleanupAsync(
-            inputs: [file],
-            removeSuppressions: false,
-            buildRoot: null,
-            cancellationToken: this.CancellationToken()
-        );
+        int result = await this.CleanupWithDefaultsAsync(commands: this._commands, inputs: [file]);
 
         Assert.Equal(expected: ExitCodes.Success, actual: result);
         Assert.Equal(expected: canonicalXml, actual: await this.ReadFileAsync(file));
@@ -688,12 +600,7 @@ public sealed partial class CommandsTests : LoggingFolderCleanupTestBase
         this._projectXmlRewriter.ReOrderPropertyGroups(Arg.Any<XmlDocument>(), badProject)
             .Returns(_ => throw new XmlException("Duplicate property"));
 
-        int result = await this._commands.CleanupAsync(
-            inputs: [badProject, goodFile],
-            removeSuppressions: false,
-            buildRoot: null,
-            cancellationToken: this.CancellationToken()
-        );
+        int result = await this.CleanupWithDefaultsAsync(commands: this._commands, inputs: [badProject, goodFile]);
 
         Assert.Equal(expected: ExitCodes.Error, actual: result);
         await this
@@ -707,12 +614,7 @@ public sealed partial class CommandsTests : LoggingFolderCleanupTestBase
         string missingFile = Path.Combine(path1: this.TempFolder, path2: "does-not-exist.cs");
         string goodFile = await this.CreateFileAsync(relativePath: "Foo.cs", content: "public class Foo { }");
 
-        int result = await this._commands.CleanupAsync(
-            inputs: [missingFile, goodFile],
-            removeSuppressions: false,
-            buildRoot: null,
-            cancellationToken: this.CancellationToken()
-        );
+        int result = await this.CleanupWithDefaultsAsync(commands: this._commands, inputs: [missingFile, goodFile]);
 
         Assert.Equal(expected: ExitCodes.Error, actual: result);
         await this
