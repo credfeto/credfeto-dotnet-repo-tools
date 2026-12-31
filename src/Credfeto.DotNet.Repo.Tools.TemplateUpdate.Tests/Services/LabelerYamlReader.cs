@@ -6,7 +6,7 @@ using System.Text.Json.Nodes;
 
 namespace Credfeto.DotNet.Repo.Tools.TemplateUpdate.Tests.Services;
 
-// Reads the subset of YAML used by labeler.yml: block mappings and sequences, flow sequences and quoted scalars.
+// Reads the subset of YAML that LabelsBuilder writes: block mappings, block sequences and quoted scalars.
 // It knows nothing about the labeler's own keys, and throws on any YAML outside that subset.
 internal sealed class LabelerYamlReader
 {
@@ -72,11 +72,11 @@ internal sealed class LabelerYamlReader
 
         while (this.IsAt(indent) && !this.IsSequenceEntry(indent))
         {
-            (string key, string value) = this.ReadKey(this._lines[this._position][indent..]);
+            string key = this.ReadKey(this._lines[this._position][indent..]);
             ++this._position;
 
             // Add throws on a duplicate key, as the labeler's own YAML parser does
-            mapping.Add(propertyName: key, value.Length == 0 ? this.ReadNested(indent) : this.ReadFlowSequence(value));
+            mapping.Add(propertyName: key, value: this.ReadNested(indent));
         }
 
         return mapping;
@@ -94,46 +94,17 @@ internal sealed class LabelerYamlReader
         return indent > parentIndent ? this.ReadBlock(indent) : null;
     }
 
-    private (string Key, string Value) ReadKey(string text)
+    // A key's value is always on the lines below it, so nothing may follow the colon
+    private string ReadKey(string text)
     {
         if (TryReadScalar(text: text, out string key, out string remaining))
         {
-            return remaining is [':', ..] ? (key, remaining[1..].Trim()) : throw this.Unsupported();
+            return remaining is [':'] ? key : throw this.Unsupported();
         }
 
         int end = text.IndexOf(value: ':', comparisonType: StringComparison.Ordinal);
 
-        return end > 0 ? (text[..end], text[(end + 1)..].Trim()) : throw this.Unsupported();
-    }
-
-    private JsonArray ReadFlowSequence(string text)
-    {
-        if (text is not ['[', .., ']'])
-        {
-            throw this.Unsupported();
-        }
-
-        JsonArray items = [];
-        string remaining = text[1..^1];
-
-        while (remaining.Length != 0)
-        {
-            if (!TryReadScalar(text: remaining, out string scalar, out remaining))
-            {
-                throw this.Unsupported();
-            }
-
-            items.Add(CreateScalar(scalar));
-
-            if (remaining.Length != 0)
-            {
-                remaining = remaining.StartsWith(value: ", ", comparisonType: StringComparison.Ordinal)
-                    ? remaining[2..]
-                    : throw this.Unsupported();
-            }
-        }
-
-        return items;
+        return end > 0 && end == text.Length - 1 ? text[..end] : throw this.Unsupported();
     }
 
     private static bool TryReadScalar(string text, out string scalar, out string remaining)
