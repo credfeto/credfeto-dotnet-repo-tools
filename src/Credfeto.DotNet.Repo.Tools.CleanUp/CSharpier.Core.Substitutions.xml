@@ -1,0 +1,11 @@
+<linker>
+  <!-- CSharpFormatter.PrintAST dumps the syntax tree as JSON using reflection, which cannot work in a trimmed or native build (IL2026, IL3050).
+       It only runs when PrinterOptions.IncludeAST is true. That option is internal to CSharpier and CodeFormatterOptions, the only options type
+       these tools can pass, has no way to set it, so the method is never called. Removing its body removes the reflection instead of hiding
+       the warnings: should it ever be called it throws, and the compiler reports an error here if a CSharpier update renames it. -->
+  <assembly fullname="CSharpier.Core">
+    <type fullname="CSharpier.Core.CSharp.CSharpFormatter">
+      <method signature="System.String PrintAST(Microsoft.CodeAnalysis.CSharp.Syntax.CompilationUnitSyntax)" body="remove" />
+    </type>
+  </assembly>
+</linker>

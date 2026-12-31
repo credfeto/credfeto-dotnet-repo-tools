@@ -5,6 +5,9 @@ internal static class ExitCodes
     public const int Success = 0;
     public const int Error = 1;
 
-    // Cocona exited with 129 after showing help for -h/--help; kept so callers see the same exit code.
+    // Callers already rely on -h/--help exiting with 129 rather than 0.
     public const int HelpShown = 129;
+
+    // The usual exit code for a process stopped by Ctrl+C.
+    public const int Cancelled = 130;
 }

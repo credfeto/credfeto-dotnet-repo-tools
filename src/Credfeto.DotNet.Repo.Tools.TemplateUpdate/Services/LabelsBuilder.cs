@@ -11,6 +11,8 @@ namespace Credfeto.DotNet.Repo.Tools.TemplateUpdate.Services;
 public sealed class LabelsBuilder : ILabelsBuilder
 {
     private const char LINE_FEED = '\n';
+    private const string ANY_GLOB_TO_ANY_FILE = "any-glob-to-any-file";
+    private const string ALL_GLOBS_TO_ANY_FILE = "all-globs-to-any-file";
 
     // Keep entries sorted by Name (case-insensitive, ordinal) when adding new labels.
     private static readonly IReadOnlyList<LabelConfig> BaseLabels =
@@ -20,9 +22,9 @@ public sealed class LabelsBuilder : ILabelsBuilder
         new(Name: "auto-pr", Description: "Pull request created automatically", Colour: "0000aa", [], []),
         new(Name: "Blocked", Description: "Blocked on external action", Colour: "d93f0b", [], []),
         new(Name: "Bug", Description: "Generic bug fix", Colour: "d73a4a", [], []),
-        new(Name: "C#", Description: "C# Source Files", Colour: "db6baa", ["./**/*.cs", "./**/*.csproj"], []),
-        new(Name: "C# Project", Description: "C# Project Files", Colour: "db6baa", ["./**/*.csproj"], []),
-        new(Name: "C# Solution", Description: "C# Solutions", Colour: "db6baa", ["./**/*.sln", "./**/*.slnx"], []),
+        new(Name: "C#", Description: "C# Source Files", Colour: "db6baa", ["**/*.cs", "**/*.csproj"], []),
+        new(Name: "C# Project", Description: "C# Project Files", Colour: "db6baa", ["**/*.csproj"], []),
+        new(Name: "C# Solution", Description: "C# Solutions", Colour: "db6baa", ["**/*.sln", "**/*.slnx"], []),
         new(Name: "Change Log", Description: "Changelog tracking file", Colour: "53fcd4", ["CHANGELOG.md"], []),
         new(
             Name: "Changelog Not Required",
@@ -40,20 +42,44 @@ public sealed class LabelsBuilder : ILabelsBuilder
         ),
         new(Name: "dependencies", Description: "Updates to dependencies", Colour: "0366d6", [], []),
         new(Name: "DO NOT MERGE", Description: "This pull request should not be merged yet", Colour: "ff0000", [], []),
-        new(Name: CommonLabels.Docker, Description: "Docker updates", Colour: "db6baa", ["**/docker-compose.yml", "**/docker-compose.*.yml", "**/Dockerfile"], []),
-        new(Name: CommonLabels.DotNet, Description: "Dotnet package updates", Colour: "db6baa", ["src/**/*.csproj"], []),
+        new(
+            Name: CommonLabels.Docker,
+            Description: "Docker updates",
+            Colour: "db6baa",
+            [
+                "**/compose.yml",
+                "**/compose.yaml",
+                "**/docker-compose.yml",
+                "**/docker-compose.yaml",
+                "**/docker-compose.*.yml",
+                "**/Dockerfile",
+            ],
+            []
+        ),
+        new(
+            Name: CommonLabels.DotNet,
+            Description: "Dotnet package updates",
+            Colour: "db6baa",
+            ["src/**/*.csproj"],
+            []
+        ),
         new(Name: "Editorconfig", Description: "Editor config file change", Colour: "00dead", [".editorconfig"], []),
         new(Name: "Enhancement", Description: "Enhancement to project", Colour: "a2eeef", [], []),
         new(
             Name: CommonLabels.GitHubActions,
             Description: "Github actions workflow files",
             Colour: "e09cf4",
-            [".github/workflows/*.yml", ".github/actions/*.yml"],
+            [
+                ".github/workflows/*.yml",
+                ".github/workflows/*.yaml",
+                ".github/actions/**/*.yml",
+                ".github/actions/**/*.yaml",
+            ],
             []
         ),
         new(Name: "High", Description: "High Priority", Colour: "ffa500", [], []),
         new(Name: "Low", Description: "Low Priority", Colour: "cc8899", [], []),
-        new(Name: "Markdown", Description: "Markdown files", Colour: "5319e7", ["./**/*.md"], []),
+        new(Name: "Markdown", Description: "Markdown files", Colour: "5319e7", ["**/*.md"], []),
         new(Name: "Medium", Description: "Medium Priority", Colour: "ffff00", [], []),
         new(
             Name: "Migration Script",
@@ -80,7 +106,7 @@ public sealed class LabelsBuilder : ILabelsBuilder
             Name: CommonLabels.Npm,
             Description: "npm package update",
             Colour: "e99695",
-            ["./**/package.json", "./**/package-lock.json"],
+            ["**/package.json", "**/package-lock.json"],
             []
         ),
         new(Name: "On Hold", Description: "Do not work on this", Colour: "ff0000", [], []),
@@ -89,16 +115,10 @@ public sealed class LabelsBuilder : ILabelsBuilder
             Name: "Powershell",
             Description: "Powershell Source Files",
             Colour: "23bc12",
-            ["./**/*.ps1", "./**/*.psm1"],
+            ["**/*.ps1", "**/*.psm1"],
             []
         ),
-        new(
-            Name: CommonLabels.Python,
-            Description: "Python Source Files",
-            Colour: "23bc12",
-            ["./**/*.py"],
-            []
-        ),
+        new(Name: CommonLabels.Python, Description: "Python Source Files", Colour: "23bc12", ["**/*.py"], []),
         new(Name: "Read Me", Description: "Repository readme file", Colour: "5319e7", ["README.md"], []),
         new(Name: "Refactor", Description: "Code refactoring", Colour: "30027a", [], []),
         new(
@@ -109,8 +129,8 @@ public sealed class LabelsBuilder : ILabelsBuilder
             []
         ),
         new(Name: "Setup", Description: "Setup instructions", Colour: "5319e7", ["SETUP.md"], []),
-        new(Name: "Solidity", Description: "Solidity Source Files", Colour: "413cd1", ["./**/*.sol"], []),
-        new(Name: "SQL", Description: "SQL Source Files", Colour: "413cd1", ["db/**/*", "./**/*.sql"], []),
+        new(Name: "Solidity", Description: "Solidity Source Files", Colour: "413cd1", ["**/*.sol"], []),
+        new(Name: "SQL", Description: "SQL Source Files", Colour: "413cd1", ["db/**/*", "**/*.sql"], []),
         new(
             Name: "Static Code Analysis Rules",
             Description: "Ruleset for static code analysis files",
@@ -118,13 +138,7 @@ public sealed class LabelsBuilder : ILabelsBuilder
             ["src/CodeAnalysis.ruleset", ".globalconfig"],
             []
         ),
-        new(
-            Name: CommonLabels.SubModule,
-            Description: "Git SubModule",
-            Colour: "23bc12",
-            [],
-            []
-        ),
+        new(Name: CommonLabels.SubModule, Description: "Git SubModule", Colour: "23bc12", [], []),
         new(Name: "Tech Debt", Description: "Technical debt", Colour: "30027a", [], []),
         new(
             Name: "Unit Tests",
@@ -232,7 +246,8 @@ public sealed class LabelsBuilder : ILabelsBuilder
 
     private static StringBuilder AddLabelMatch(StringBuilder labeller, in LabelConfig labelConfig)
     {
-        if (labelConfig is { Paths: [], PathsExclude: [] })
+        // Excludes only narrow the files selected by Paths, so a label without any Paths never matches
+        if (labelConfig.Paths is [])
         {
             return labeller;
         }
@@ -240,42 +255,40 @@ public sealed class LabelsBuilder : ILabelsBuilder
         //Log -message "Adding labelConfig $groupName"
 
         //Log -message " - Adding Group with file match"
-        return AppendLf(
-            AppendLf(labeller, $"{YamlScalar.DoubleQuoted(labelConfig.Name)}:"),
-            BuildAllPathLine(labelConfig)
-        );
-    }
+        labeller = AppendLf(AppendLf(labeller, $"{YamlScalar.DoubleQuoted(labelConfig.Name)}:"), "  - changed-files:");
 
-    private static string BuildAllPathLine(in LabelConfig labelConfig)
-    {
-        IEnumerable<PathInfo> paths = BuildIncludePaths(labelConfig).Concat(BuildExcludePaths(labelConfig));
-
-        string all =
-            "  - any: ["
-            + string.Join(separator: ", ", paths.Select(i => i.Include ? $"'{i.Path}'" : $"'!{i.Path}'"))
-            + "]";
-
-        return all;
-    }
-
-    private static IEnumerable<PathInfo> BuildIncludePaths(in LabelConfig labelConfig)
-    {
-        return labelConfig.Paths.Order(comparer: StringComparer.OrdinalIgnoreCase).Select(Create);
-
-        static PathInfo Create(string path)
+        foreach (LabelRule rule in BuildRules(labelConfig))
         {
-            return new(Include: true, Path: path);
+            labeller = AppendLf(labeller, $"      - {rule.Match}:");
+
+            // One glob per line, as a long list on one line goes over the yamllint line length limit
+            foreach (string glob in rule.Globs)
+            {
+                labeller = AppendLf(labeller, $"          - '{glob}'");
+            }
         }
+
+        return labeller;
     }
 
-    private static IEnumerable<PathInfo> BuildExcludePaths(in LabelConfig labelConfig)
+    // A pull request gets the label when any one of the rules matches
+    private static IEnumerable<LabelRule> BuildRules(in LabelConfig labelConfig)
     {
-        return labelConfig.PathsExclude.Order(comparer: StringComparer.OrdinalIgnoreCase).Select(Create);
+        IEnumerable<string> includes = labelConfig.Paths.Order(comparer: StringComparer.OrdinalIgnoreCase);
 
-        static PathInfo Create(string path)
+        if (labelConfig.PathsExclude is [])
         {
-            return new(Include: false, Path: path);
+            return [new(Match: ANY_GLOB_TO_ANY_FILE, [.. includes])];
         }
+
+        // On its own '!glob' matches every other file, so each include needs a rule where one file has to match
+        // the include and all of the excludes.
+        IReadOnlyList<string> excludes =
+        [
+            .. labelConfig.PathsExclude.Order(comparer: StringComparer.OrdinalIgnoreCase).Select(path => $"!{path}"),
+        ];
+
+        return includes.Select(include => new LabelRule(Match: ALL_GLOBS_TO_ANY_FILE, [include, .. excludes]));
     }
 
     private static StringBuilder AddLabelsWithColor(StringBuilder labelsWithColour, in LabelConfig labelConfig)
@@ -313,6 +326,6 @@ public sealed class LabelsBuilder : ILabelsBuilder
         return builder;
     }
 
-    [DebuggerDisplay("Include: {Include}, Path: {Path}")]
-    private readonly record struct PathInfo(bool Include, string Path);
+    [DebuggerDisplay("Match: {Match}, Globs: {Globs}")]
+    private readonly record struct LabelRule(string Match, IReadOnlyList<string> Globs);
 }
