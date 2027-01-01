@@ -384,6 +384,20 @@ public sealed class CommandLineTests : TestBase
         await this.ReceivedNoBulkPackageUpdateAsync();
     }
 
+    [Theory]
+    [InlineData("--help", "  updaterepo [command] [options]")]
+    [InlineData("update-packages --help", "  updaterepo update-packages [options]")]
+    public async Task HelpUsageShowsTheInstalledCommandNameAsync(string commandLine, string usage)
+    {
+        CommandLineResult result = await this.RunAsync(commandLine);
+
+        Assert.Contains(
+            expected: usage,
+            collection: result.Output.Split(Environment.NewLine),
+            comparer: StringComparer.Ordinal
+        );
+    }
+
     [Fact]
     public async Task VersionShowsTheVersionAsync()
     {

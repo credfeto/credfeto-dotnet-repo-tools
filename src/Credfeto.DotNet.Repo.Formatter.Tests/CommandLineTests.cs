@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.CommandLine;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
@@ -145,8 +144,8 @@ public sealed class CommandLineTests : LoggingFolderCleanupTestBase
     [Fact]
     public async Task FirstInputNamedAfterTheToolIsFormattedAsync()
     {
-        string folder = Path.Combine(path1: this.TempFolder, path2: RootCommand.ExecutableName);
-        string file = await this.CreateFileAsync(RootCommand.ExecutableName + "/Foo.cs");
+        string folder = Path.Combine(path1: this.TempFolder, path2: "cscleanup");
+        string file = await this.CreateFileAsync("cscleanup/Foo.cs");
 
         CommandLineResult result = await this.RunAsync([folder]);
 
@@ -184,6 +183,18 @@ public sealed class CommandLineTests : LoggingFolderCleanupTestBase
             "--self-test",
             "--help",
             "--version"
+        );
+    }
+
+    [Fact]
+    public async Task HelpUsageShowsTheInstalledCommandNameAsync()
+    {
+        CommandLineResult result = await this.RunAsync(["--help"]);
+
+        Assert.Contains(
+            expected: "  cscleanup [<inputs>...] [options]",
+            collection: result.Output.Split(Environment.NewLine),
+            comparer: StringComparer.Ordinal
         );
     }
 
