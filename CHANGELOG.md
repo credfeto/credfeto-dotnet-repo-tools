@@ -16,6 +16,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 - A project whose label name matches another label no longer creates a duplicate label
 - updaterepo's publish check uses each project's own trimming setting, so native AOT projects pass
 - updaterepo no longer skips repositories for not referencing SecurityCodeScan.VS2019 and SourceLink
+- Generated project labels stay within GitHub's 50 character name and 100 character description limits
 ### Changed
 - The docker label also matches compose.yml, compose.yaml and docker-compose.yaml files
 - The github-actions label matches workflow and composite action files ending in .yml or .yaml
