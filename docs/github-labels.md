@@ -63,6 +63,8 @@ GitHub label names ignore case, but the label sync does not. When you change onl
 
 For each `.csproj` found in the repository, a label is created named after the project (dots and spaces replaced with hyphens, lowercased). Projects whose names give the same label, such as `Foo.Bar` and `Foo-Bar`, share one label.
 
+GitHub limits label names to 50 characters. A longer name loses whole words from the start until it fits: `Credfeto.DotNet.Repo.Tools.TemplateUpdate.Interfaces` uses the label `dotnet-repo-tools-templateupdate-interfaces`. If the last word alone is too long, it is cut to 50 characters. GitHub also limits descriptions to 100 characters, so where the project name would make the description too long, the label name is used in it instead.
+
 If that name matches a static label, ignoring case, no label is created for the project and the static label keeps its name, colour and description:
 
 * If the static label has file patterns, it also covers the project's files: a project called `Docker` uses the `docker` label.

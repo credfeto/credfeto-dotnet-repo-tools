@@ -216,6 +216,71 @@ public sealed class LabelsBuilderTests : LoggingTestBase
         Assert.Equal(expected: expected, actual: actual);
     }
 
+    [Theory]
+    // Sort order: exactly at the limit, then by how much has to be removed
+    [InlineData(
+        "Credfeto.DotNet.Repo.Tools.Dependencies.Interfaces",
+        "credfeto-dotnet-repo-tools-dependencies-interfaces"
+    )]
+    [InlineData("Credfeto.DotNet.Repo.Tools.TemplateUpdate.Contracts", "dotnet-repo-tools-templateupdate-contracts")]
+    [InlineData("Credfeto.DotNet.Repo.Tools.TemplateUpdate.Interfaces", "dotnet-repo-tools-templateupdate-interfaces")]
+    [InlineData(
+        "Company.Product.Area.LongComponentNameForTheWarehouse.Interfaces",
+        "area-longcomponentnameforthewarehouse-interfaces"
+    )]
+    [InlineData(
+        "Averyveryveryverylongprojectnamewithoutanyseparators",
+        "averyveryveryverylongprojectnamewithoutanyseparato"
+    )]
+    public void ProjectLabelNameFitsGitHubLimitInBothFiles(string projectName, string expectedLabel)
+    {
+        (string labelsYaml, string labelerYaml) = this._labelsBuilder.BuildLabelsConfig([$"{projectName}.csproj"]);
+
+        Assert.Contains($"- name: \"{expectedLabel}\"\n", labelsYaml, StringComparison.Ordinal);
+        Assert.Equal(
+            expected: [expectedLabel],
+            actual: LabelerConfigEvaluator.GetLabels(
+                labelerYaml: labelerYaml,
+                changedFiles: [$"src/{projectName}/data.txt"]
+            )
+        );
+    }
+
+    [Fact]
+    public void LongProjectNamesThatShortenToTheSameNameShareOneLabel()
+    {
+        const string first = "FirstCompany.Warehouse.Inventory.Management.Interfaces";
+        const string second = "OtherCompany.Warehouse.Inventory.Management.Interfaces";
+
+        (string labelsYaml, string labelerYaml) = this._labelsBuilder.BuildLabelsConfig([
+            $"{first}.csproj",
+            $"{second}.csproj",
+        ]);
+
+        Assert.Single(labelsYaml.Split('\n'), line =>
+            line.Contains("warehouse-inventory-management-interfaces", StringComparison.Ordinal)
+        );
+        Assert.Contains(
+            $"\"warehouse-inventory-management-interfaces\":\n  - changed-files:\n      - any-glob-to-any-file:\n          - 'src/{first}/**/*'\n          - 'src/{second}/**/*'\n",
+            labelerYaml,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Theory]
+    // Sort order: exactly at the limit, then over it
+    [InlineData(81, "Changes in {0}.Api project")]
+    [InlineData(82, "Changes in api project")]
+    public void ProjectLabelDescriptionFitsGitHubLimit(int projectNameLength, string expectedDescription)
+    {
+        string firstPart = new('x', projectNameLength - ".Api".Length);
+
+        (string labelsYaml, string _) = this._labelsBuilder.BuildLabelsConfig([$"{firstPart}.Api.csproj"]);
+
+        string description = expectedDescription.Replace("{0}", firstPart, StringComparison.Ordinal);
+        Assert.Contains($"  description: \"{description}\"\n", labelsYaml, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void BuildLabelsConfigContainsNoEmOrEnDashes()
     {
