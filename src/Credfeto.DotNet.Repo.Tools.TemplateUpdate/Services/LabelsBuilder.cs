@@ -158,16 +158,26 @@ public sealed class LabelsBuilder : ILabelsBuilder
 
     public LabelContent BuildLabelsConfig(IReadOnlyList<string> projects)
     {
-        if (projects is [])
+        // Projects arrive in file system order, so sort them to always keep the same one when two share a label name
+        IEnumerable<LabelConfig> projectLabels = projects.Order(StringComparer.Ordinal).Select(BuildLabelConfig);
+
+        // GitHub label names ignore case
+        IEnumerable<LabelConfig> labels = BaseLabels
+            .Concat(projectLabels)
+            .GroupBy(keySelector: label => label.Name, comparer: StringComparer.OrdinalIgnoreCase)
+            .Select(MergeLabels);
+
+        return BuildFiles([.. labels]);
+    }
+
+    private static LabelConfig MergeLabels(IEnumerable<LabelConfig> sameName)
+    {
+        IReadOnlyList<LabelConfig> labels = [.. sameName];
+
+        return labels[0] with
         {
-            return BuildFiles(BaseLabels);
-        }
-
-        List<LabelConfig> labels = [.. BaseLabels];
-
-        labels.AddRange(projects.Select(BuildLabelConfig));
-
-        return BuildFiles(labels);
+            Paths = [.. labels.SelectMany(label => label.Paths).Distinct(StringComparer.Ordinal)],
+        };
     }
 
     private static LabelConfig BuildLabelConfig(string fileName)

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Credfeto.DotNet.Repo.Tools.TemplateUpdate.Models;
 using Credfeto.DotNet.Repo.Tools.TemplateUpdate.Services;
 using FunFair.Test.Common;
 using Xunit;
@@ -146,6 +147,57 @@ public sealed class LabelsBuilderTests : LoggingTestBase
 
         return labelsYaml.Contains(value: nameLine, comparisonType: StringComparison.OrdinalIgnoreCase)
             && !labelsYaml.Contains(value: nameLine, comparisonType: StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Docker", "docker")]
+    [InlineData("DotNet", "DotNet")]
+    [InlineData("dotnet", "DotNet")]
+    [InlineData("Python", "python")]
+    [InlineData("SubModule", "submodule")]
+    public void ProjectNamedAfterABaseLabelUsesTheBaseLabel(string projectName, string baseLabel)
+    {
+        (string baseLabels, string _) = this._labelsBuilder.BuildLabelsConfig([]);
+
+        (string labelsYaml, string labelerYaml) = this._labelsBuilder.BuildLabelsConfig([
+            $"src/{projectName}/{projectName}.csproj",
+        ]);
+
+        Assert.Equal(expected: baseLabels, actual: labelsYaml);
+        Assert.Equal(
+            expected: [baseLabel],
+            actual: LabelerConfigEvaluator.GetLabels(
+                labelerYaml: labelerYaml,
+                changedFiles: [$"src/{projectName}/data.txt"]
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData("src/Foo-Bar/Foo-Bar.csproj", "src/Foo.Bar/Foo.Bar.csproj")]
+    [InlineData("src/Foo.Bar/Foo.Bar.csproj", "src/Foo-Bar/Foo-Bar.csproj")]
+    public void ProjectsWithTheSameLabelNameShareOneLabelWhateverTheirOrder(string first, string second)
+    {
+        (string expectedLabels, string _) = this._labelsBuilder.BuildLabelsConfig(["src/Foo-Bar/Foo-Bar.csproj"]);
+
+        (string labelsYaml, string labelerYaml) = this._labelsBuilder.BuildLabelsConfig([first, second]);
+
+        Assert.Equal(expected: expectedLabels, actual: labelsYaml);
+        Assert.Contains(
+            "\"foo-bar\":\n  - changed-files:\n      - any-glob-to-any-file:\n          - 'src/Foo-Bar/**/*'\n          - 'src/Foo.Bar/**/*'\n",
+            labelerYaml,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
+    public void ProjectsWithTheSameNameShareOneLabelAndOnePattern()
+    {
+        LabelContent expected = this._labelsBuilder.BuildLabelsConfig(["src/One/Foo.csproj"]);
+
+        LabelContent actual = this._labelsBuilder.BuildLabelsConfig(["src/One/Foo.csproj", "src/Two/Foo.csproj"]);
+
+        Assert.Equal(expected: expected, actual: actual);
     }
 
     [Fact]
