@@ -31,6 +31,8 @@ dotnet tool install --global Credfeto.DotNet.Repo.Tools.Cmd
 dotnet tool install --global Credfeto.DotNet.Repo.Formatter
 ```
 
+On x64 Linux, both tools (`updaterepo` and `cscleanup`) install as native programs. They need a version of glibc (the system C library) about as new as the one on the machine that built the release. On an older distribution they may fail to start.
+
 ## Usage
 
 `updaterepo` exposes five commands: `update-packages`, `update-template`, `code-cleanup`, `reduce-dependencies`, and `check-dependencies`. See the [CLI Command Reference][commands] for the full option tables and examples.
