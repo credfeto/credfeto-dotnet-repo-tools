@@ -13,6 +13,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Added
 ### Fixed
 - A ReSharper comment on a statement in a lambda is no longer turned into a bad attribute
+- A project whose label name matches another label no longer creates a duplicate label
 ### Changed
 - The docker label also matches compose.yml, compose.yaml and docker-compose.yaml files
 - The github-actions label matches workflow and composite action files ending in .yml or .yaml
@@ -29,6 +30,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 - Dependencies - Updated System.Security.Cryptography.Pkcs to 11.0.1
 - Generated labels now include the submodule label used by Dependabot git submodule updates
 - The dotnet label is renamed to DotNet in place, so existing issues and PRs keep the label
+- cscleanup needs -- before file names that start with -, such as -old.cs
 ### Deprecated
 ### Removed
 - SQL formatting is removed from cscleanup
