@@ -84,6 +84,19 @@ public sealed class DotNetBuildArgumentsTests : TestBase
     }
 
     [Theory]
+    // Sort order: alphabetical
+    [InlineData("PublishAot")]
+    [InlineData("PublishTrimmed")]
+    public static void PublishLeavesTrimmingAndNativeAotToEachProject(string propertyName)
+    {
+        IReadOnlyList<string> arguments = DotNetBuildArguments.Publish(framework: null, preRelease: false);
+
+        Assert.DoesNotContain(collection: arguments, filter: argument =>
+            argument.StartsWith(value: $"-p:{propertyName}=", comparisonType: StringComparison.OrdinalIgnoreCase)
+        );
+    }
+
+    [Theory]
     // Sort order: false, then true
     [InlineData(false)]
     [InlineData(true)]
