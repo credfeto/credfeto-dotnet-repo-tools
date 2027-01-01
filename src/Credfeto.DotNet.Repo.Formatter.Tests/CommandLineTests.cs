@@ -142,6 +142,47 @@ public sealed class CommandLineTests : LoggingFolderCleanupTestBase
     }
 
     [Fact]
+    public async Task InputsStartingWithADashAfterEndOfOptionsAreFormattedAsync()
+    {
+        string file = await this.CreateFileAsync("Foo.cs");
+
+        CommandLineResult result = await this.RunAsync(["--", StartWithDash(file)]);
+
+        Assert.Equal(expected: SUCCESS, actual: result.ExitCode);
+        await this.AssertFormattedAsync(file);
+    }
+
+    [Fact]
+    public async Task OptionValueStartingWithADashIsNotAnUnknownOptionAsync()
+    {
+        string file = await this.CreateFileAsync("Foo.cs");
+
+        CommandLineResult result = await this.RunAsync(["--build-root", StartWithDash(this.TempFolder), file]);
+
+        Assert.Equal(expected: SUCCESS, actual: result.ExitCode);
+        await this.AssertFormattedAsync(file);
+    }
+
+    [Theory]
+    [InlineData("--bogus")]
+    [InlineData("-b")]
+    [InlineData("--exclude=**/Migrations/*.cs")]
+    public async Task UnknownOptionIsReportedAndLeavesTheFileAloneAsync(string option)
+    {
+        string file = await this.CreateFileAsync("Foo.cs");
+
+        CommandLineResult result = await this.RunAsync([option, file, "--", file]);
+
+        Assert.Equal(expected: ERROR, actual: result.ExitCode);
+        Assert.StartsWith(
+            expectedStartString: $"Unknown option: {option}",
+            actualString: result.Error,
+            comparisonType: StringComparison.Ordinal
+        );
+        await this.AssertUnchangedAsync(file);
+    }
+
+    [Fact]
     public async Task FirstInputNamedAfterTheToolIsFormattedAsync()
     {
         string folder = Path.Combine(path1: this.TempFolder, path2: "cscleanup");
@@ -229,6 +270,16 @@ public sealed class CommandLineTests : LoggingFolderCleanupTestBase
 
         Assert.Equal(expected: ERROR, actual: result.ExitCode);
         await this.AssertUnchangedAsync(file);
+    }
+
+    // The same file, as a path relative to the current directory that starts with a folder called "-"
+    private static string StartWithDash(string path)
+    {
+        return Path.Combine(
+            path1: "-",
+            path2: "..",
+            path3: Path.GetRelativePath(relativeTo: Directory.GetCurrentDirectory(), path: path)
+        );
     }
 
     private static void AssertContainsAll(string actual, params IReadOnlyList<string> expected)
