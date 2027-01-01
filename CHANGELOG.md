@@ -14,7 +14,6 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Fixed
 - A ReSharper comment on a statement in a lambda is no longer turned into a bad attribute
 ### Changed
-- The dotnet label is renamed to DotNet in the generated labels and labeler config
 - The docker label also matches compose.yml, compose.yaml and docker-compose.yaml files
 - The github-actions label matches workflow and composite action files ending in .yml or .yaml
 - Generated labeler.yml uses the actions/labeler v5+ format, which the old format did not match
@@ -29,6 +28,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 - Dependencies - Updated Newtonsoft.Json to 13.0.4
 - Dependencies - Updated System.Security.Cryptography.Pkcs to 11.0.1
 - Generated labels now include the submodule label used by Dependabot git submodule updates
+- The dotnet label is renamed to DotNet in place, so existing issues and PRs keep the label
 ### Deprecated
 ### Removed
 - SQL formatting is removed from cscleanup
