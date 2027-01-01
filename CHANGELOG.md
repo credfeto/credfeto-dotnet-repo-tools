@@ -15,6 +15,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 - A ReSharper comment on a statement in a lambda is no longer turned into a bad attribute
 - A project whose label name matches another label no longer creates a duplicate label
 - updaterepo's publish check uses each project's own trimming setting, so native AOT projects pass
+- updaterepo no longer skips repositories for not referencing SecurityCodeScan.VS2019 and SourceLink
 ### Changed
 - The docker label also matches compose.yml, compose.yaml and docker-compose.yaml files
 - The github-actions label matches workflow and composite action files ending in .yml or .yaml
@@ -32,6 +33,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 - Generated labels now include the submodule label used by Dependabot git submodule updates
 - The dotnet label is renamed to DotNet in place, so existing issues and PRs keep the label
 - cscleanup needs -- before file names that start with -, such as -old.cs
+- Dependencies - Updated FunFair.BuildCheck to 474.2.24.3142
 ### Deprecated
 ### Removed
 - SQL formatting is removed from cscleanup
