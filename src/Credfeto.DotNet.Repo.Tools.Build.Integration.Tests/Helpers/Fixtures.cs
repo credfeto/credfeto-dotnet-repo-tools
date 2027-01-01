@@ -32,6 +32,13 @@ internal static class Fixtures
 
     public const string EmptySolution = "<Solution />\n";
 
+    public const string SolutionWithProject = """
+        <Solution>
+          <Project Path="Fixture.csproj" />
+        </Solution>
+
+        """;
+
     public const string GlobalJson = """
         {
           "sdk": {
