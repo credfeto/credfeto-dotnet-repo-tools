@@ -58,6 +58,6 @@ public static class CommandLineRunner
         // so the name is always passed ahead of the real arguments.
         return new CommandLineDefinition(configureServices)
             .CreateRootCommand()
-            .Parse(args: [RootCommand.ExecutableName, .. args], configuration: configuration);
+            .Parse(args: [CommandLineDefinition.ToolName, .. args], configuration: configuration);
     }
 }

@@ -55,19 +55,21 @@ internal sealed class CommandLineDefinition
         this._configureServices = configureServices;
     }
 
-    public RootCommand CreateRootCommand()
+    public Command CreateRootCommand()
     {
+        // RootCommand always takes its name from the executable file, and the help has to show the installed name.
         // Sort order: the order the help lists them in
-        RootCommand rootCommand =
-        [
-            with("Dotnet Repository Update tools"),
+        Command rootCommand = new(name: "updaterepo", description: "Dotnet Repository Update tools")
+        {
             this.UpdatePackages(),
             this.UpdateTemplate(),
             this.CodeCleanup(),
             this.ReduceDependencies(),
             this.CheckDependencies(),
             this.SelfTestCommand(),
-        ];
+            new HelpOption(),
+            new VersionOption(),
+        };
 
         // Running the tool with no arguments shows the help.
         rootCommand.SetAction(static parsed => new HelpAction().Invoke(parsed));
