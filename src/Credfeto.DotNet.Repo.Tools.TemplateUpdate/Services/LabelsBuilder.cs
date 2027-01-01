@@ -14,6 +14,10 @@ public sealed class LabelsBuilder : ILabelsBuilder
     private const string ANY_GLOB_TO_ANY_FILE = "any-glob-to-any-file";
     private const string ALL_GLOBS_TO_ANY_FILE = "all-globs-to-any-file";
 
+    // GitHub rejects labels with a longer name or description
+    private const int MAX_NAME_LENGTH = 50;
+    private const int MAX_DESCRIPTION_LENGTH = 100;
+
     // Keep entries sorted by Name (case-insensitive, ordinal) when adding new labels.
     private static readonly IReadOnlyList<LabelConfig> BaseLabels =
     [
@@ -194,7 +198,7 @@ public sealed class LabelsBuilder : ILabelsBuilder
 
         LabelConfig lc = new(
             Name: labelName,
-            $"Changes in {projectName} project",
+            Description: BuildLabelDescription(projectName: projectName, labelName: labelName),
             Colour: colour,
             [$"src/{projectName}/**/*"],
             []
@@ -205,7 +209,37 @@ public sealed class LabelsBuilder : ILabelsBuilder
 
     private static string BuildLabelName(string projectName)
     {
-        return projectName.Replace(oldChar: '.', newChar: '-').Replace(oldChar: ' ', newChar: '-').ToLowerInvariant();
+        string labelName = projectName
+            .Replace(oldChar: '.', newChar: '-')
+            .Replace(oldChar: ' ', newChar: '-')
+            .ToLowerInvariant();
+
+        // Projects in a repository usually start with the same words, so the end of the name says the most
+        while (labelName.Length > MAX_NAME_LENGTH)
+        {
+            int separator = labelName.IndexOf('-', StringComparison.Ordinal);
+
+            if (separator == -1)
+            {
+                return labelName[..MAX_NAME_LENGTH];
+            }
+
+            labelName = labelName[(separator + 1)..];
+        }
+
+        return labelName;
+    }
+
+    private static string BuildLabelDescription(string projectName, string labelName)
+    {
+        string description = $"Changes in {projectName} project";
+
+        if (description.Length > MAX_DESCRIPTION_LENGTH)
+        {
+            return $"Changes in {labelName} project";
+        }
+
+        return description;
     }
 
     private static string GetLabelColour(string name)
