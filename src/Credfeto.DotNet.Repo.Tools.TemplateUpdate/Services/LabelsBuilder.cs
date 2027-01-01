@@ -174,6 +174,12 @@ public sealed class LabelsBuilder : ILabelsBuilder
     {
         IReadOnlyList<LabelConfig> labels = [.. sameName];
 
+        // A label without file patterns, such as Security or Blocked, must never be added just because files changed
+        if (labels[0].Paths is [])
+        {
+            return labels[0];
+        }
+
         return labels[0] with
         {
             Paths = [.. labels.SelectMany(label => label.Paths).Distinct(StringComparer.Ordinal)],
