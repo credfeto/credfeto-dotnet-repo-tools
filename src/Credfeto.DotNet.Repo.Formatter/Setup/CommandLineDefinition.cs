@@ -1,5 +1,6 @@
 using System;
 using System.CommandLine;
+using System.CommandLine.Help;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,6 +10,8 @@ namespace Credfeto.DotNet.Repo.Formatter.Setup;
 
 internal sealed class CommandLineDefinition
 {
+    public const string ToolName = "cscleanup";
+
     private readonly Option<string> _buildRoot = new("--build-root")
     {
         Description = "Root directory used for dotnet build when --remove-suppressions is enabled",
@@ -37,17 +40,19 @@ internal sealed class CommandLineDefinition
         this._configureServices = configureServices;
     }
 
-    public RootCommand CreateRootCommand()
+    public Command CreateRootCommand()
     {
+        // RootCommand always takes its name from the executable file, and the help has to show the installed name.
         // Sort order: the order the help lists them in
-        RootCommand rootCommand =
-        [
-            with("Format C# source files and project files"),
+        Command rootCommand = new(name: ToolName, description: "Format C# source files and project files")
+        {
             this._removeSuppressions,
             this._buildRoot,
             this._selfTest,
             this._inputs,
-        ];
+            new HelpOption(),
+            new VersionOption(),
+        };
 
         rootCommand.SetAction(this.RunAsync);
 
