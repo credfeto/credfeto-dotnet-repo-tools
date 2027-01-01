@@ -1,8 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.CommandLine;
 using System.CommandLine.Help;
+using System.CommandLine.Parsing;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Credfeto.DotNet.Repo.Formatter.Constants;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -73,15 +77,39 @@ internal sealed class CommandLineDefinition
                 );
             }
 
+            IReadOnlyList<string> inputs = parsed.GetValue(this._inputs) ?? [];
+            string? unknownOption = FindUnknownOption(parsed: parsed, inputs: inputs);
+
+            if (unknownOption is not null)
+            {
+                await parsed.InvocationConfiguration.Error.WriteLineAsync(
+                    $"Unknown option: {unknownOption} (put -- before file names that start with -)".AsMemory(),
+                    cancellationToken: cancellationToken
+                );
+
+                return ExitCodes.Error;
+            }
+
             Commands commands = ActivatorUtilities.CreateInstance<Commands>(serviceProvider);
 
             return await commands.CleanupAsync(
-                inputs: parsed.GetValue(this._inputs) ?? [],
+                inputs: inputs,
                 removeSuppressions: parsed.GetValue(this._removeSuppressions),
                 buildRoot: parsed.GetValue(this._buildRoot),
                 cancellationToken: cancellationToken
             );
         }
+    }
+
+    // The parser treats an option it does not know as an input. Everything after -- really is an input.
+    private static string? FindUnknownOption(ParseResult parsed, IReadOnlyList<string> inputs)
+    {
+        int inputsAfterDoubleDash = parsed
+            .Tokens.SkipWhile(token => token.Type != TokenType.DoubleDash)
+            .Skip(1)
+            .Count();
+
+        return inputs.SkipLast(inputsAfterDoubleDash).FirstOrDefault(input => input is ['-', ..]);
     }
 
     private ServiceProvider CreateServiceProvider()

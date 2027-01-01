@@ -28,6 +28,8 @@ cscleanup --self-test
 
 Passing any other file type is an error.
 
+An unknown option is an error: the tool exits with code `1` without changing any file. To pass a file whose name starts with `-`, put `--` before it (e.g. `cscleanup -- -Foo.cs`).
+
 ## Examples
 
 Format a single file:
