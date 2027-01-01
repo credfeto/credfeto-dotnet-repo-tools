@@ -11,6 +11,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ## [Unreleased]
 ### Security
 ### Added
+- README note on the glibc version the native Linux tools need
 ### Fixed
 - A ReSharper comment on a statement in a lambda is no longer turned into a bad attribute
 - A project whose label name matches another label no longer creates a duplicate label
