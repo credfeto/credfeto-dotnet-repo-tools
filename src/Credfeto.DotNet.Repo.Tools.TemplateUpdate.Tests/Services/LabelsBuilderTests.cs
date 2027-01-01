@@ -154,7 +154,6 @@ public sealed class LabelsBuilderTests : LoggingTestBase
     [InlineData("DotNet", "DotNet")]
     [InlineData("dotnet", "DotNet")]
     [InlineData("Python", "python")]
-    [InlineData("SubModule", "submodule")]
     public void ProjectNamedAfterABaseLabelUsesTheBaseLabel(string projectName, string baseLabel)
     {
         (string baseLabels, string _) = this._labelsBuilder.BuildLabelsConfig([]);
@@ -171,6 +170,23 @@ public sealed class LabelsBuilderTests : LoggingTestBase
                 changedFiles: [$"src/{projectName}/data.txt"]
             )
         );
+    }
+
+    [Theory]
+    [InlineData("Blocked")]
+    [InlineData("Bug")]
+    [InlineData("Dependencies")]
+    [InlineData("High")]
+    [InlineData("Security")]
+    [InlineData("SubModule")]
+    [InlineData("Urgent")]
+    public void ProjectNamedAfterABaseLabelWithoutFilePatternsChangesNothing(string projectName)
+    {
+        LabelContent expected = this._labelsBuilder.BuildLabelsConfig([]);
+
+        LabelContent actual = this._labelsBuilder.BuildLabelsConfig([$"src/{projectName}/{projectName}.csproj"]);
+
+        Assert.Equal(expected: expected, actual: actual);
     }
 
     [Theory]
