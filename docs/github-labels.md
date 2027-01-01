@@ -61,7 +61,14 @@ GitHub label names ignore case, but the label sync does not. When you change onl
 
 ## Dynamic labels (per project)
 
-For each `.csproj` found in the repository, a label is created named after the project (dots and spaces replaced with hyphens, lowercased). If that name matches a static label, ignoring case, the static label is used instead and also covers the project's files: a project called `Docker` uses the `docker` label. Projects whose names give the same label, such as `Foo.Bar` and `Foo-Bar`, share one label. The colour indicates the project type:
+For each `.csproj` found in the repository, a label is created named after the project (dots and spaces replaced with hyphens, lowercased). Projects whose names give the same label, such as `Foo.Bar` and `Foo-Bar`, share one label.
+
+If that name matches a static label, ignoring case, no label is created for the project and the static label keeps its name, colour and description:
+
+* If the static label has file patterns, it also covers the project's files: a project called `Docker` uses the `docker` label.
+* If the static label has no file patterns, the project gets no automatic label. Most of these labels give a status, a priority or a type of work, such as `Blocked`, `Urgent` or `Security`, so adding one to every pull request that changes the project would be wrong. `submodule` has no file patterns either, so a project called `SubModule` gets no automatic label.
+
+The colour indicates the project type:
 
 | Pattern | Colour | Meaning |
 | ------- | ------ | ------- |
