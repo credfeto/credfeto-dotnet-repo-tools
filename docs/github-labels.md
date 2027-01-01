@@ -16,7 +16,7 @@ These labels are applied to every managed repository regardless of content. This
 | `.NET update` | `a870c9` | Update to .net global.json |
 | `AI-Work` | `ffa500` | Work for an AI Agent |
 | `auto-pr` | `0000aa` | Pull request created automatically |
-| `Blocked` | `ff0000` | Blocked by a dependency or external factor |
+| `Blocked` | `d93f0b` | Blocked on external action |
 | `Bug` | `d73a4a` | Generic bug fix |
 | `C#` | `db6baa` | C# Source Files |
 | `C# Project` | `db6baa` | C# Project Files |
