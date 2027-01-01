@@ -14,6 +14,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Fixed
 - A ReSharper comment on a statement in a lambda is no longer turned into a bad attribute
 - A project whose label name matches another label no longer creates a duplicate label
+- updaterepo's publish check uses each project's own trimming setting, so native AOT projects pass
 ### Changed
 - The docker label also matches compose.yml, compose.yaml and docker-compose.yaml files
 - The github-actions label matches workflow and composite action files ending in .yml or .yaml
