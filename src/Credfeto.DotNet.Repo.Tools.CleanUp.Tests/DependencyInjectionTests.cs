@@ -4,7 +4,6 @@ using Credfeto.DotNet.Repo.Tools.CleanUp.Interfaces;
 using Credfeto.DotNet.Repo.Tools.DotNet.Interfaces;
 using Credfeto.DotNet.Repo.Tools.Git.Interfaces;
 using Credfeto.DotNet.Repo.Tracking.Interfaces;
-using Credfeto.Tsql.Formatter;
 using FunFair.Test.Common;
 using FunFair.Test.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,12 +20,6 @@ public sealed class DependencyInjectionTests : DependencyInjectionTestsBase
     public void CleanUpBuildMustBeRegistered()
     {
         this.RequireService<IBulkCodeCleanUp>();
-    }
-
-    [Fact]
-    public void TransactSqlFormatterMustBeRegistered()
-    {
-        this.RequireService<ITransactSqlFormatter>();
     }
 
     [Fact]

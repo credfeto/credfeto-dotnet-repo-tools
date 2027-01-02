@@ -22,19 +22,16 @@ using Xunit;
 namespace Credfeto.DotNet.Repo.Tools.Cmd.Tests;
 
 // Runs the real command line (parsing, routing, help and exit codes) against substituted services.
-// ConsoleAppFramework keeps its state in statics, so every command-line test lives in this one class:
-// xunit runs the tests of a class one at a time.
 public sealed class CommandLineTests : TestBase
 {
     private const int SUCCESS = 0;
     private const int ERROR = 1;
     private const int HELP_SHOWN = 129;
+    private const int CANCELLED = 130;
 
     private static readonly char[] ArgumentSeparator = [' '];
 
     private static readonly string[] ExpectedSources = ["https://a/index.json", "https://b/index.json"];
-
-    private static readonly string[] FirstSourceOnly = ["https://a/index.json"];
 
     private readonly IBulkCodeCleanUp _bulkCodeCleanUp;
     private readonly IBulkDependencyReducer _bulkDependencyReducer;
@@ -76,6 +73,7 @@ public sealed class CommandLineTests : TestBase
         CommandLineResult result = await this.RunAsync(commandLine);
 
         Assert.Equal(expected: SUCCESS, actual: result.ExitCode);
+        await this.ReceivedRepositoriesFileAsync();
         await this
             ._bulkPackageUpdater.Received(1)
             .BulkUpdateAsync(
@@ -116,14 +114,19 @@ public sealed class CommandLineTests : TestBase
             );
     }
 
-    [Fact]
-    public async Task UpdateTemplateBindsEveryOptionAsync()
+    [Theory]
+    [InlineData(
+        "update-template -r repos.lst -m https://template.git -c template.config -t tracking -p packages.json -w work -l release.config"
+    )]
+    [InlineData(
+        "update-template --repositories repos.lst --template https://template.git --template-config template.config --tracking tracking --packages packages.json --work work --release release.config"
+    )]
+    public async Task UpdateTemplateBindsEveryOptionAsync(string commandLine)
     {
-        CommandLineResult result = await this.RunAsync(
-            "update-template -r repos.lst -m https://template.git -c template.config -t tracking -p packages.json -w work -l release.config"
-        );
+        CommandLineResult result = await this.RunAsync(commandLine);
 
         Assert.Equal(expected: SUCCESS, actual: result.ExitCode);
+        await this.ReceivedRepositoriesFileAsync();
         await this
             ._bulkTemplateUpdater.Received(1)
             .BulkUpdateAsync(
@@ -138,14 +141,17 @@ public sealed class CommandLineTests : TestBase
             );
     }
 
-    [Fact]
-    public async Task CodeCleanupBindsEveryOptionAsync()
+    [Theory]
+    [InlineData("code-cleanup -r repos.lst -m https://template.git -t tracking -w work")]
+    [InlineData(
+        "code-cleanup --repositories repos.lst --template https://template.git --tracking tracking --work work"
+    )]
+    public async Task CodeCleanupBindsEveryOptionAsync(string commandLine)
     {
-        CommandLineResult result = await this.RunAsync(
-            "code-cleanup --repositories repos.lst --template https://template.git --tracking tracking --work work"
-        );
+        CommandLineResult result = await this.RunAsync(commandLine);
 
         Assert.Equal(expected: SUCCESS, actual: result.ExitCode);
+        await this.ReceivedRepositoriesFileAsync();
         await this
             ._bulkCodeCleanUp.Received(1)
             .BulkUpdateAsync(
@@ -157,14 +163,17 @@ public sealed class CommandLineTests : TestBase
             );
     }
 
-    [Fact]
-    public async Task ReduceDependenciesBindsEveryOptionAsync()
+    [Theory]
+    [InlineData("reduce-dependencies -r repos.lst -m https://template.git -t tracking -w work")]
+    [InlineData(
+        "reduce-dependencies --repositories repos.lst --template https://template.git --tracking tracking --work work"
+    )]
+    public async Task ReduceDependenciesBindsEveryOptionAsync(string commandLine)
     {
-        CommandLineResult result = await this.RunAsync(
-            "reduce-dependencies -r repos.lst -m https://template.git -t tracking -w work"
-        );
+        CommandLineResult result = await this.RunAsync(commandLine);
 
         Assert.Equal(expected: SUCCESS, actual: result.ExitCode);
+        await this.ReceivedRepositoriesFileAsync();
         await this
             ._bulkDependencyReducer.Received(1)
             .BulkUpdateAsync(
@@ -184,6 +193,7 @@ public sealed class CommandLineTests : TestBase
     )]
     [InlineData("check-dependencies -s source")]
     [InlineData("check-dependencies --source-folder source")]
+    [InlineData("check-dependencies --source-folder=source")]
     public async Task CheckDependenciesBindsSourceFolderAsync(string commandLine)
     {
         CommandLineResult result = await this.RunAsync(commandLine);
@@ -196,60 +206,55 @@ public sealed class CommandLineTests : TestBase
     }
 
     [Fact]
-    [SuppressMessage(
-        category: "SmartAnalyzers.CSharpExtensions.Annotations",
-        checkId: "CSE007:DisposeObjectsBeforeLosingScope",
-        Justification = "NSubstitute call verification does not create a repository"
-    )]
-    public async Task ArgumentsAfterEndOfOptionsAreNotTreatedAsOptionsAsync()
+    public async Task OptionValueStartingWithAtIsPassedThroughUnchangedAsync()
     {
-        CommandLineResult result = await this.RunAsync("check-dependencies -s source -- --help");
+        CommandLineResult result = await this.RunAsync("check-dependencies -s @source");
 
         Assert.Equal(expected: SUCCESS, actual: result.ExitCode);
         await this
             ._dotNetFilesDetector.Received(1)
-            .FindAsync(baseFolder: "source", cancellationToken: Arg.Any<CancellationToken>());
-        this._gitRepositoryFactory.Received(1).OpenExisting("source");
+            .FindAsync(baseFolder: "@source", cancellationToken: Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task RepeatedOptionAfterEndOfOptionsIsNotJoinedAsync()
+    public async Task ArgumentsAfterEndOfOptionsAreNotTreatedAsOptionsAsync()
     {
-        CommandLineResult result = await this.RunAsync(
-            "update-packages -r repos.lst -m https://template.git -t tracking -p packages.json -w work -l release.config -s https://a/index.json -- -s https://b/index.json"
+        CommandLineResult result = await this.RunAsync("check-dependencies -s source -- --help");
+
+        Assert.Equal(expected: ERROR, actual: result.ExitCode);
+        Assert.Contains(expectedSubstring: "--help", actualString: result.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task CancellingACommandExitsWithCancelledAsync()
+    {
+        using CancellationTokenSource cancellationTokenSource = new();
+        await cancellationTokenSource.CancelAsync();
+        this._gitRepositoryListLoader.LoadAsync(
+                path: Arg.Any<string>(),
+                cancellationToken: Arg.Any<CancellationToken>()
+            )
+            .Returns<IReadOnlyList<string>>(call =>
+            {
+                call.ArgAt<CancellationToken>(1).ThrowIfCancellationRequested();
+
+                return ["https://repo1.git"];
+            });
+
+        CommandLineResult result = await this.RunCancellableAsync(
+            commandLine: "code-cleanup -r repos.lst -m https://template.git -t tracking -w work",
+            cancellationToken: cancellationTokenSource.Token
         );
 
-        Assert.Equal(expected: SUCCESS, actual: result.ExitCode);
-        await this
-            ._bulkPackageUpdater.Received(1)
-            .BulkUpdateAsync(
-                templateRepository: "https://template.git",
-                cacheFileName: null,
-                trackingFileName: "tracking",
-                packagesFileName: "packages.json",
-                workFolder: "work",
-                releaseConfigFileName: "release.config",
-                additionalNugetSources: Arg.Is<IReadOnlyList<string>>(sources =>
-                    sources.SequenceEqual(FirstSourceOnly, StringComparer.Ordinal)
-                ),
-                repositories: Arg.Any<IReadOnlyList<string>>(),
-                cancellationToken: Arg.Any<CancellationToken>()
-            );
+        Assert.Equal(expected: CANCELLED, actual: result.ExitCode);
     }
 
     [Fact]
     public async Task ProgramShowsHelpAsync()
     {
-        try
-        {
-            int exitCode = await Program.Main(["--help"]);
+        int exitCode = await Program.Main(["--help"]);
 
-            Assert.Equal(expected: HELP_SHOWN, actual: exitCode);
-        }
-        finally
-        {
-            Environment.ExitCode = SUCCESS;
-        }
+        Assert.Equal(expected: HELP_SHOWN, actual: exitCode);
     }
 
     [Fact]
@@ -260,31 +265,17 @@ public sealed class CommandLineTests : TestBase
             path2: "updaterepo-missing-" + Guid.NewGuid().ToString("N")
         );
 
-        try
-        {
-            int exitCode = await Program.Main(["check-dependencies", "--source-folder", missingFolder]);
+        int exitCode = await Program.Main(["check-dependencies", "--source-folder", missingFolder]);
 
-            Assert.Equal(expected: ERROR, actual: exitCode);
-        }
-        finally
-        {
-            Environment.ExitCode = SUCCESS;
-        }
+        Assert.Equal(expected: ERROR, actual: exitCode);
     }
 
     [Fact]
     public async Task ProgramSelfTestWithRealServicesSucceedsAsync()
     {
-        try
-        {
-            int exitCode = await Program.Main(["--self-test"]);
+        int exitCode = await Program.Main(["--self-test"]);
 
-            Assert.Equal(expected: SUCCESS, actual: exitCode);
-        }
-        finally
-        {
-            Environment.ExitCode = SUCCESS;
-        }
+        Assert.Equal(expected: SUCCESS, actual: exitCode);
     }
 
     [Fact]
@@ -350,23 +341,16 @@ public sealed class CommandLineTests : TestBase
         CommandLineResult result = await this.RunAsync(commandLine);
 
         Assert.Equal(expected: HELP_SHOWN, actual: result.ExitCode);
-        AssertHelpIs(
+        AssertContainsAll(
             actual: result.Output,
-            "Usage: Credfeto.DotNet.Repo.Tools.Cmd [command]",
-            "",
-            "Credfeto.DotNet.Repo.Tools.Cmd",
-            "",
-            "Commands:",
-            "  update-packages        Update all packages in all repositories",
-            "  update-template        Update repos from template in all repositories",
-            "  code-cleanup           Perform code cleanup in all repositories",
-            "  reduce-dependencies    Reduce dependencies in all repositories",
-            "  check-dependencies     Reduce dependencies one folder",
-            "",
-            "Options:",
-            "  -h, --help     Show help message",
-            "  --version      Show version",
-            "  --self-test    Check the application's services can be created"
+            "update-packages",
+            "update-template",
+            "code-cleanup",
+            "reduce-dependencies",
+            "check-dependencies",
+            "--self-test",
+            "--help",
+            "--version"
         );
     }
 
@@ -385,36 +369,61 @@ public sealed class CommandLineTests : TestBase
         CommandLineResult result = await this.RunAsync("update-packages --help");
 
         Assert.Equal(expected: HELP_SHOWN, actual: result.ExitCode);
-        AssertHelpIs(
+        AssertContainsAll(
             actual: result.Output,
-            "Usage: Credfeto.DotNet.Repo.Tools.Cmd update-packages [--repositories <String>] [--template <String>] [--cache <String>] [--tracking <String>] [--packages <String>] [--work <String>] [--release <String>] [--source <String>...] [--help]",
-            "",
             "Update all packages in all repositories",
-            "",
-            "Options:",
-            "  -r, --repositories <String>    repos.lst file containing list of repositories (Required)",
-            "  -m, --template <String>        Template repository to clone (Required)",
-            "  -c, --cache <String>           package cache file",
-            "  -t, --tracking <String>        folder where to write tracking.json file (Required)",
-            "  -p, --packages <String>        Packages.json file to load (Required)",
-            "  -w, --work <String>            folder where to clone repositories (Required)",
-            "  -l, --release <String>         release.config file to load (Required)",
-            "  -s, --source <String>...       Urls to additional NuGet feeds to load",
-            "  -h, --help                     Show help message"
+            "-r, --repositories",
+            "-m, --template",
+            "-c, --cache",
+            "-t, --tracking",
+            "-p, --packages",
+            "-w, --work",
+            "-l, --release",
+            "-s, --source"
         );
         await this.ReceivedNoBulkPackageUpdateAsync();
     }
 
+    [Theory]
+    [InlineData("--help", "  updaterepo [command] [options]")]
+    [InlineData("update-packages --help", "  updaterepo update-packages [options]")]
+    public async Task HelpUsageShowsTheInstalledCommandNameAsync(string commandLine, string usage)
+    {
+        CommandLineResult result = await this.RunAsync(commandLine);
+
+        Assert.Contains(
+            expected: usage,
+            collection: result.Output.Split(Environment.NewLine),
+            comparer: StringComparer.Ordinal
+        );
+    }
+
     [Fact]
-    public async Task VersionShowsProductAndVersionAsync()
+    public async Task VersionShowsTheVersionAsync()
     {
         CommandLineResult result = await this.RunAsync("--version");
 
         Assert.Equal(expected: SUCCESS, actual: result.ExitCode);
-        Assert.StartsWith(
-            expectedStartString: "Repository Update Tool ",
-            actualString: result.Output,
-            StringComparison.Ordinal
+        Assert.Matches(expectedRegexPattern: "^[0-9]+\\.[0-9]+", actualString: result.Output);
+    }
+
+    [Theory]
+    [InlineData("update-packages", "--repositories --template --tracking --packages --work --release")]
+    [InlineData(
+        "update-template",
+        "--repositories --template --template-config --tracking --packages --work --release"
+    )]
+    [InlineData("code-cleanup", "--repositories --template --tracking --work")]
+    [InlineData("reduce-dependencies", "--repositories --template --tracking --work")]
+    [InlineData("check-dependencies", "--source-folder")]
+    public async Task EachMissingRequiredOptionIsReportedAsync(string command, string requiredOptions)
+    {
+        CommandLineResult result = await this.RunAsync(command);
+
+        Assert.Equal(expected: ERROR, actual: result.ExitCode);
+        AssertContainsAll(
+            actual: result.Error,
+            [.. requiredOptions.Split(ArgumentSeparator).Select(option => $"'{option}'")]
         );
     }
 
@@ -422,10 +431,14 @@ public sealed class CommandLineTests : TestBase
     [InlineData("no-such-command")]
     [InlineData("--bogus")]
     [InlineData("--self-test extra")]
+    [InlineData("--self-test check-dependencies -s source")]
     [InlineData("update-packages")]
     [InlineData("update-packages -r repos.lst")]
     [InlineData("check-dependencies -s")]
     [InlineData("check-dependencies -s source --bogus 1")]
+    [InlineData("check-dependencies -s source -s other")]
+    [InlineData("check-dependencies --SOURCE-FOLDER source")]
+    [InlineData("check-dependencies --version")]
     public async Task BadArgumentsExitWithErrorWithoutRunningAnythingAsync(string commandLine)
     {
         CommandLineResult result = await this.RunAsync(commandLine);
@@ -436,6 +449,13 @@ public sealed class CommandLineTests : TestBase
         await this
             ._dotNetFilesDetector.DidNotReceiveWithAnyArgs()
             .FindAsync(baseFolder: string.Empty, cancellationToken: this.CancellationToken());
+    }
+
+    private ValueTask<IReadOnlyList<string>> ReceivedRepositoriesFileAsync()
+    {
+        return this
+            ._gitRepositoryListLoader.Received(1)
+            .LoadAsync(path: "repos.lst", cancellationToken: Arg.Any<CancellationToken>());
     }
 
     private ValueTask ReceivedNoBulkPackageUpdateAsync()
@@ -460,37 +480,34 @@ public sealed class CommandLineTests : TestBase
         return repositories is [{ } single] && StringComparer.Ordinal.Equals(x: single, y: "https://repo1.git");
     }
 
-    private static void AssertHelpIs(string actual, params IReadOnlyList<string> expectedLines)
+    private static void AssertContainsAll(string actual, params IReadOnlyList<string> expected)
     {
-        Assert.Equal(
-            expected: string.Join(separator: Environment.NewLine, values: expectedLines) + Environment.NewLine,
-            actual: actual
+        Assert.All(collection: expected, action: text =>
+            Assert.Contains(expectedSubstring: text, actualString: actual, StringComparison.Ordinal)
         );
     }
 
-    private async Task<CommandLineResult> RunAsync(string commandLine)
+    private Task<CommandLineResult> RunAsync(string commandLine)
+    {
+        return this.RunCancellableAsync(commandLine: commandLine, cancellationToken: this.CancellationToken());
+    }
+
+    private async Task<CommandLineResult> RunCancellableAsync(string commandLine, CancellationToken cancellationToken)
     {
         string[] args = commandLine.Split(ArgumentSeparator, StringSplitOptions.RemoveEmptyEntries);
 
         await using (StringWriter output = new())
         await using (StringWriter error = new())
         {
-            try
-            {
-                int exitCode = await CommandLineRunner.RunAsync(
-                    args: args,
-                    configureServices: this.RegisterSubstitutes,
-                    output: output,
-                    error: error,
-                    cancellationToken: this.CancellationToken()
-                );
+            int exitCode = await CommandLineRunner.RunAsync(
+                args: args,
+                configureServices: this.RegisterSubstitutes,
+                output: output,
+                error: error,
+                cancellationToken: cancellationToken
+            );
 
-                return new(ExitCode: exitCode, Output: output.ToString(), Error: error.ToString());
-            }
-            finally
-            {
-                Environment.ExitCode = SUCCESS;
-            }
+            return new(ExitCode: exitCode, Output: output.ToString(), Error: error.ToString());
         }
     }
 

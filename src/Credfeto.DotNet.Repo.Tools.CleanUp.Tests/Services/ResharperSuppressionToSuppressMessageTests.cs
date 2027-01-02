@@ -120,6 +120,28 @@ public sealed class ResharperSuppressionToSuppressMessageTests : TestBase
     }
 
     [Fact]
+    public void ReplaceShouldNotAddSecondAttributeToStatementWithMisplacedAttribute()
+    {
+        string input =
+            "public sealed class Example\n{\n    public void Method()\n    {\n        "
+            + MakeDisable("InconsistentNaming")
+            + "\n        [System.Obsolete]\n        int x = 5;\n    }\n}";
+
+        this.TestIt(input: input, expected: input);
+    }
+
+    [Fact]
+    public void ReplaceShouldNotConvertCommentAboveStatementInsideLambda()
+    {
+        string input =
+            "public sealed class Example\n{\n    public void Method()\n    {\n        System.Action a = () =>\n        {\n            "
+            + MakeDisable("InconsistentNaming")
+            + "\n            int x = 5;\n        };\n    }\n}";
+
+        this.TestIt(input: input, expected: input);
+    }
+
+    [Fact]
     public void ReplaceShouldNotConvertTrailingSameLineComment()
     {
         string input =

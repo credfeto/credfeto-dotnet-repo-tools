@@ -1,8 +1,8 @@
-using System;
 using System.Linq;
 using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Credfeto.DotNet.Repo.Tools.CleanUp;
 
@@ -16,13 +16,11 @@ public static class RoslynSyntaxValidation
         );
     }
 
-    // Two independent checks: a bare syntax-tree parse (noise-free, no assembly references needed)
-    // catches genuine parse errors such as an attribute list before a case label or a collection
-    // element; the compilation-level diagnostic count catches attribute lists that parse fine but
-    // are semantically illegal where they now sit (e.g. before a local declaration or statement).
-    public static (int SyntaxErrors, int TargetedErrors) CountErrors(
+    // Two independent checks: the parser's own errors catch problems such as an attribute list before
+    // a case label or a collection element; the second count catches attribute lists that parse fine
+    // but are illegal where they now sit (e.g. before a local declaration or statement).
+    public static (int SyntaxErrors, int MisplacedAttributes) CountErrors(
         string content,
-        string diagnosticId,
         in CancellationToken cancellationToken
     )
     {
@@ -30,7 +28,7 @@ public static class RoslynSyntaxValidation
 
         return (
             CountSyntaxErrors(tree: tree, cancellationToken: cancellationToken),
-            CountCompilationErrors(tree: tree, diagnosticId: diagnosticId, cancellationToken: cancellationToken)
+            CountMisplacedAttributes(tree: tree, cancellationToken: cancellationToken)
         );
     }
 
@@ -45,16 +43,31 @@ public static class RoslynSyntaxValidation
             .Count(d => d.Severity == DiagnosticSeverity.Error);
     }
 
-    private static int CountCompilationErrors(
-        SyntaxTree tree,
-        string diagnosticId,
-        in CancellationToken cancellationToken
-    )
+    // The compiler reports these as CS7014, but creating a CSharpCompilation to ask it would keep Roslyn's
+    // binder in the native tools, which is large and not trim-safe (IL2091).
+    private static int CountMisplacedAttributes(SyntaxTree tree, in CancellationToken cancellationToken)
     {
-        return CSharpCompilation
-            .Create(assemblyName: "SyntaxValidation")
-            .AddSyntaxTrees(tree)
-            .GetDiagnostics(cancellationToken: cancellationToken)
-            .Count(d => d.Severity == DiagnosticSeverity.Error && StringComparer.Ordinal.Equals(d.Id, diagnosticId));
+        return tree.GetCompilationUnitRoot(cancellationToken)
+            .DescendantNodes()
+            .OfType<AttributeListSyntax>()
+            .Count(IsMisplaced);
+    }
+
+    private static bool IsMisplaced(AttributeListSyntax attributes)
+    {
+        return IsOnStatement(attributes) || IsOnDelegateParameter(attributes);
+    }
+
+    // Local functions are statements too, but they can have attributes.
+    private static bool IsOnStatement(AttributeListSyntax attributes)
+    {
+        return attributes.Parent is StatementSyntax and not LocalFunctionStatementSyntax;
+    }
+
+    // delegate (int x) { ... }
+    private static bool IsOnDelegateParameter(AttributeListSyntax attributes)
+    {
+        return attributes.Parent is ParameterSyntax parameter
+            && parameter.Parent?.Parent is AnonymousMethodExpressionSyntax;
     }
 }

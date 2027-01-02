@@ -36,6 +36,7 @@ public static class DotNetBuildArguments
         Property(name: "ContinuousIntegrationBuild", value: "True"),
     ];
 
+    // PublishTrimmed and PublishAot are left to each project, as native AOT refuses to publish with trimming turned off
     private static readonly IReadOnlyList<string> PublishParameters =
     [
         Property(name: "DisableSwagger", value: "False"),
@@ -43,7 +44,6 @@ public static class DotNetBuildArguments
         Property(name: "PublishReadyToRun", value: "False"),
         Property(name: "PublishReadyToRunShowWarnings", value: "True"),
         Property(name: "PublishSingleFile", value: "true"),
-        Property(name: "PublishTrimmed", value: "False"),
         Property(name: "TreatWarningsAsErrors", value: "True"),
         Property(name: "Version", value: BUILD_VERSION),
     ];
