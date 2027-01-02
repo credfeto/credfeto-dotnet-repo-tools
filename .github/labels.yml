@@ -156,10 +156,6 @@
   color: "96f7d2"
   description: "Changes in Credfeto.DotNet.Repo.Tools.Packages.Interfaces project"
 
-- name: "credfeto-dotnet-repo-tools-packages-interfaces-tests"
-  color: "0e8a16"
-  description: "Changes in Credfeto.DotNet.Repo.Tools.Packages.Interfaces.Tests project"
-
 - name: "credfeto-dotnet-repo-tools-packages-tests"
   color: "0e8a16"
   description: "Changes in Credfeto.DotNet.Repo.Tools.Packages.Tests project"
@@ -172,10 +168,6 @@
   color: "96f7d2"
   description: "Changes in Credfeto.DotNet.Repo.Tools.Release.Interfaces project"
 
-- name: "credfeto-dotnet-repo-tools-release-interfaces-tests"
-  color: "0e8a16"
-  description: "Changes in Credfeto.DotNet.Repo.Tools.Release.Interfaces.Tests project"
-
 - name: "credfeto-dotnet-repo-tools-release-tests"
   color: "0e8a16"
   description: "Changes in Credfeto.DotNet.Repo.Tools.Release.Tests project"
@@ -183,10 +175,6 @@
 - name: "credfeto-dotnet-repo-tools-templateupdate"
   color: "96f7d2"
   description: "Changes in Credfeto.DotNet.Repo.Tools.TemplateUpdate project"
-
-- name: "credfeto-dotnet-repo-tools-templateupdate-interfaces"
-  color: "96f7d2"
-  description: "Changes in Credfeto.DotNet.Repo.Tools.TemplateUpdate.Interfaces project"
 
 - name: "credfeto-dotnet-repo-tools-templateupdate-tests"
   color: "0e8a16"
@@ -212,9 +200,26 @@
   color: "ff0000"
   description: "This pull request should not be merged yet"
 
-- name: "dotnet"
+- name: "docker"
+  color: "db6baa"
+  description: "Docker updates"
+
+- name: "DotNet"
+  from_name: "dotnet"
   color: "db6baa"
   description: "Dotnet package updates"
+
+- name: "dotnet-repo-tools-packages-interfaces-tests"
+  color: "0e8a16"
+  description: "Changes in Credfeto.DotNet.Repo.Tools.Packages.Interfaces.Tests project"
+
+- name: "dotnet-repo-tools-release-interfaces-tests"
+  color: "0e8a16"
+  description: "Changes in Credfeto.DotNet.Repo.Tools.Release.Interfaces.Tests project"
+
+- name: "dotnet-repo-tools-templateupdate-interfaces"
+  color: "96f7d2"
+  description: "Changes in Credfeto.DotNet.Repo.Tools.TemplateUpdate.Interfaces project"
 
 - name: "Editorconfig"
   color: "00dead"
@@ -272,6 +277,10 @@
   color: "23bc12"
   description: "Powershell Source Files"
 
+- name: "python"
+  color: "23bc12"
+  description: "Python Source Files"
+
 - name: "Read Me"
   color: "5319e7"
   description: "Repository readme file"
@@ -299,6 +308,10 @@
 - name: "Static Code Analysis Rules"
   color: "00dead"
   description: "Ruleset for static code analysis files"
+
+- name: "submodule"
+  color: "23bc12"
+  description: "Git SubModule"
 
 - name: "Tech Debt"
   color: "30027a"
