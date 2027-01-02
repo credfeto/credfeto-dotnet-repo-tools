@@ -11,6 +11,18 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ## [Unreleased]
 ### Security
 ### Added
+### Fixed
+### Changed
+### Deprecated
+### Removed
+### Deployment Changes
+
+<!--
+Releases that have at least been deployed to staging, BUT NOT necessarily released to live.  Changes should be moved from [Unreleased] into here as they are merged into the appropriate release branch
+-->
+
+## [1.5.54] - 2027-01-02
+### Added
 - README note on the glibc version the native Linux tools need
 ### Fixed
 - A ReSharper comment on a statement in a lambda is no longer turned into a bad attribute
@@ -37,14 +49,8 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 - The dotnet label is renamed to DotNet in place, so existing issues and PRs keep the label
 - cscleanup needs -- before file names that start with -, such as -old.cs
 - Dependencies - Updated FunFair.BuildCheck to 474.2.24.3142
-### Deprecated
 ### Removed
 - SQL formatting is removed from cscleanup
-### Deployment Changes
-
-<!--
-Releases that have at least been deployed to staging, BUT NOT necessarily released to live.  Changes should be moved from [Unreleased] into here as they are merged into the appropriate release branch
--->
 
 ## [1.5.53] - 2026-12-13
 ### Added
