@@ -45,6 +45,6 @@ internal sealed class LabelerYamlBuilder
 
     private static string FormatGlob(string glob)
     {
-        return $"          - '{glob}'{Environment.NewLine}";
+        return $"          - \"{glob}\"{Environment.NewLine}";
     }
 }

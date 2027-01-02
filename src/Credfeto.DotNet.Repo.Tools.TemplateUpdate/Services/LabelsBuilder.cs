@@ -315,7 +315,7 @@ public sealed class LabelsBuilder : ILabelsBuilder
             // One glob per line, as a long list on one line goes over the yamllint line length limit
             foreach (string glob in rule.Globs)
             {
-                labeller = AppendLf(labeller, $"          - '{glob}'");
+                labeller = AppendLf(labeller, $"          - {YamlScalar.DoubleQuoted(glob)}");
             }
         }
 
