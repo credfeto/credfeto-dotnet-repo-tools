@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json.Nodes;
 using Credfeto.DotNet.Repo.Tools.TemplateUpdate.Models;
 using Credfeto.DotNet.Repo.Tools.TemplateUpdate.Services;
 using FunFair.Test.Common;
@@ -200,7 +201,7 @@ public sealed class LabelsBuilderTests : LoggingTestBase
 
         Assert.Equal(expected: expectedLabels, actual: labelsYaml);
         Assert.Contains(
-            "\"foo-bar\":\n  - changed-files:\n      - any-glob-to-any-file:\n          - 'src/Foo-Bar/**/*'\n          - 'src/Foo.Bar/**/*'\n",
+            "\"foo-bar\":\n  - changed-files:\n      - any-glob-to-any-file:\n          - \"src/Foo-Bar/**/*\"\n          - \"src/Foo.Bar/**/*\"\n",
             labelerYaml,
             StringComparison.Ordinal
         );
@@ -261,7 +262,7 @@ public sealed class LabelsBuilderTests : LoggingTestBase
             line.Contains("warehouse-inventory-management-interfaces", StringComparison.Ordinal)
         );
         Assert.Contains(
-            $"\"warehouse-inventory-management-interfaces\":\n  - changed-files:\n      - any-glob-to-any-file:\n          - 'src/{first}/**/*'\n          - 'src/{second}/**/*'\n",
+            $"\"warehouse-inventory-management-interfaces\":\n  - changed-files:\n      - any-glob-to-any-file:\n          - \"src/{first}/**/*\"\n          - \"src/{second}/**/*\"\n",
             labelerYaml,
             StringComparison.Ordinal
         );
@@ -383,7 +384,7 @@ public sealed class LabelsBuilderTests : LoggingTestBase
         );
 
         Assert.Contains(
-            "\"foo-bar-tests\":\n  - changed-files:\n      - any-glob-to-any-file:\n          - 'src/Foo.Bar.Tests/**/*'\n",
+            "\"foo-bar-tests\":\n  - changed-files:\n      - any-glob-to-any-file:\n          - \"src/Foo.Bar.Tests/**/*\"\n",
             labelerYaml,
             StringComparison.Ordinal
         );
@@ -404,7 +405,7 @@ public sealed class LabelsBuilderTests : LoggingTestBase
         );
 
         Assert.Contains(
-            "\"foo-tests-mock\":\n  - changed-files:\n      - any-glob-to-any-file:\n          - 'src/Foo.Tests.Mock/**/*'\n",
+            "\"foo-tests-mock\":\n  - changed-files:\n      - any-glob-to-any-file:\n          - \"src/Foo.Tests.Mock/**/*\"\n",
             labelerYaml,
             StringComparison.Ordinal
         );
@@ -425,7 +426,7 @@ public sealed class LabelsBuilderTests : LoggingTestBase
         );
 
         Assert.Contains(
-            "\"foo-bar-mocks\":\n  - changed-files:\n      - any-glob-to-any-file:\n          - 'src/Foo.Bar.Mocks/**/*'\n",
+            "\"foo-bar-mocks\":\n  - changed-files:\n      - any-glob-to-any-file:\n          - \"src/Foo.Bar.Mocks/**/*\"\n",
             labelerYaml,
             StringComparison.Ordinal
         );
@@ -446,7 +447,7 @@ public sealed class LabelsBuilderTests : LoggingTestBase
         );
 
         Assert.Contains(
-            "\"foo-bar\":\n  - changed-files:\n      - any-glob-to-any-file:\n          - 'src/Foo.Bar/**/*'\n",
+            "\"foo-bar\":\n  - changed-files:\n      - any-glob-to-any-file:\n          - \"src/Foo.Bar/**/*\"\n",
             labelerYaml,
             StringComparison.Ordinal
         );
@@ -467,9 +468,21 @@ public sealed class LabelsBuilderTests : LoggingTestBase
         );
 
         Assert.Contains(
-            "\"odd\\\"name\\\\proj\":\n  - changed-files:\n      - any-glob-to-any-file:\n          - 'src/Odd\"Name\\Proj/**/*'\n",
+            "\"odd\\\"name\\\\proj\":\n  - changed-files:\n      - any-glob-to-any-file:\n          - \"src/Odd\\\"Name\\\\Proj/**/*\"\n",
             labelerYaml,
             StringComparison.Ordinal
         );
+    }
+
+    [Fact]
+    public void ProjectNameContainingAnApostropheKeepsItsPatternInTheLabelerFile()
+    {
+        (string _, string labelerYaml) = this._labelsBuilder.BuildLabelsConfig(["O'Brien.Tools.csproj"]);
+
+        this.Output.WriteLine(labelerYaml);
+
+        JsonNode? rule = LabelerYamlReader.Read(labelerYaml)["o'brien-tools"]?[0]?["changed-files"]?[0];
+
+        Assert.Equal(expected: "src/O'Brien.Tools/**/*", actual: rule?["any-glob-to-any-file"]?[0]?.GetValue<string>());
     }
 }
